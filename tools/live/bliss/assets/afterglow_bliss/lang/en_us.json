@@ -6,7 +6,7 @@
  "afterglow_bliss.atlas.back": "< Back",
  "afterglow_bliss.atlas.close": "Close  X",
  "afterglow_bliss.atlas.empty": "System data has not synced yet. The atlas fills in once it arrives.",
- "afterglow_bliss.atlas.open_file": "ENTER   /   Body file   >",
+ "afterglow_bliss.atlas.open_file": "ENTER   /   Body file",
  "afterglow_bliss.atlas.set_beacon": "Set beacon   /   enter X Z",
  "afterglow_bliss.atlas.no_entry": "No entry",
  "afterglow_bliss.atlas.footer_map": "↑ ↓ / Wheel  Switch body     Click  Select     %s / ESC  Exit",

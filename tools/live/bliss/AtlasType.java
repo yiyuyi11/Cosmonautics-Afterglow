@@ -24,6 +24,10 @@ final class AtlasType {
     private static final int[] sizes=new int[COUNT];
     private static final boolean[] shown=new boolean[COUNT],centers=new boolean[COUNT],clips=new boolean[COUNT],taken=new boolean[COUNT],
         outlines=new boolean[COUNT];
+    /** Typefaces declared in atlas.html. AUI falls back per codepoint, so CJK in these lines keeps the default face. */
+    static final int BODY=0,TECH=1,LABEL=2;
+    private static final String[] FACES={"","font-family:\"AG Tech\";","font-family:\"AG Label\";"};
+    private static final int[] faces=new int[COUNT];
     private static Object doc,body;
     private static long generation;
     private static float scale;
@@ -31,16 +35,18 @@ final class AtlasType {
     private static Field root;
     private static boolean disabled;
     /** max>0 caps the text at that many GUI pixels: an ellipsis in HTML, a plain cut in the vanilla font. */
-    private record Line(String label,int x,int y,int color,int max,boolean centered,int size,boolean outline){}
-    static void headline(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,max,false,18,false));}
+    private record Line(String label,int x,int y,int color,int max,boolean centered,int size,boolean outline,int face){}
+    static void headline(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,max,false,18,false,BODY));}
     /** Background display type: hollow glyphs stroked in color, so lines and rings behind stay visible.
      * Without ApricityUI the vanilla fallback paints it solid, so pick a color close to the backdrop. */
-    static void ghost(String label,int x,int y,int color,int size,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,size,true));}
+    static void ghost(String label,int x,int y,int color,int size,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,size,true,LABEL));}
     private static final ArrayList<Line> lines=new ArrayList<>();
-    static void add(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,false,0,false));}
-    static void add(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,0,false));}
-    static void center(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,true,0,false));}
-    static void center(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),true,0,false));}
+    static void add(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,false,0,false,BODY));}
+    static void add(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,0,false,BODY));}
+    /** Left-aligned line in a structure face. Centered lines stay in BODY: their box is measured with the vanilla font. */
+    static void add(String label,int x,int y,int color,int max,int face){lines.add(new Line(label,x,y,color,max>0?max:0,false,0,false,face));}
+    static void center(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,true,0,false,BODY));}
+    static void center(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),true,0,false,BODY));}
     private static void drop(){
         if(doc!=null)try{remove.invoke(doc);}catch(ReflectiveOperationException|RuntimeException ignored){}
         doc=body=null;Arrays.fill(elements,null);Arrays.fill(labels,null);Arrays.fill(shown,false);
@@ -126,12 +132,13 @@ final class AtlasType {
             int w=l.centered?(clip?l.max+6:span(j)):clip?l.max:0;
             int left=Math.round((l.centered?l.x-w/2:l.x)/k),top=Math.round((l.y-1)/k),width=Math.round(w/k);
             if(shown[j] && lefts[j]==left && tops[j]==top && colors[j]==l.color && widths[j]==width
-                    && centers[j]==l.centered && clips[j]==clip && sizes[j]==l.size && outlines[j]==l.outline)continue;
-            sizes[j]=l.size;outlines[j]=l.outline;
+                    && centers[j]==l.centered && clips[j]==clip && sizes[j]==l.size && outlines[j]==l.outline && faces[j]==l.face)continue;
+            sizes[j]=l.size;outlines[j]=l.outline;faces[j]=l.face;
             String hex=Integer.toHexString(l.color|0xff000000).substring(2);
             // An ellipsis needs a clipping box. Its 2px padding keeps tall glyphs inside.
             style.invoke(elements[j],"display:block;left:"+left+"px;top:"+(clip?top-2:top)+"px;"
                 +(l.outline?"color:transparent;text-stroke:"+String.format(java.util.Locale.ROOT,"%.2f",1/k)+"px #"+hex+";":"color:#"+hex+";")
+                +FACES[l.face]
                 +(l.size>0?"font-weight:bold;font-size:"+Math.round(l.size/k)+"px;line-height:"+Math.round((l.size+3)/k)+"px;":"")
                 +(w>0?"width:"+width+"px;":"")+(l.centered?"text-align:center;":"")
                 +(clip?"padding:2px 0;overflow:hidden;text-overflow:ellipsis;":""));

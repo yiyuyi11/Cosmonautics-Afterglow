@@ -6,7 +6,7 @@
  "afterglow_bliss.atlas.back": "< 返回",
  "afterglow_bliss.atlas.close": "关闭  X",
  "afterglow_bliss.atlas.empty": "星系数据尚未同步，同步后自动显示",
- "afterglow_bliss.atlas.open_file": "ENTER   /   星球资料   >",
+ "afterglow_bliss.atlas.open_file": "ENTER   /   星球资料",
  "afterglow_bliss.atlas.set_beacon": "设置信标   /   输入 X Z",
  "afterglow_bliss.atlas.no_entry": "不可再入",
  "afterglow_bliss.atlas.footer_map": "↑ ↓ / 滚轮  切换天体     点击  选择     %s / ESC  退出",

@@ -36,6 +36,8 @@ public final class PlanetAtlas extends Screen {
         INK=0xff141414, LINE=0xff383838, RAISED=0xff1f1f1f, MINT=0xff00d872;
     /** Orbits fill this share of the cached ring texture; the measured bezel takes the rim. */
     private static final double ORBIT=0.86;
+    /** Two type layers: Space Grotesk for figures and ids, Archivo Expanded for English structure labels. */
+    private static final int TECH=AtlasType.TECH,LABEL=AtlasType.LABEL;
     private record Node(CubePlanet body,String name,double distance,double phase,int color){
         boolean land(){return body.linkedDimension()!=null && body.linkedDimension().allowedTransfer().allowToDimension();}
         String dimension(){return body.linkedDimension()==null?"--":body.linkedDimension().key().location().toString();}
@@ -45,6 +47,8 @@ public final class PlanetAtlas extends Screen {
     private int index,first,count,left,right,top,bottom,hover=-1;
     private boolean dossier,spread,trade;
     private int resourceRow,resourceTop,resourceGap;
+    /** Projected body positions from the last radar frame, reused so labels can keep clear of them. */
+    private int[] bodyX=new int[0],bodyY=new int[0];
     private final Map<String,Boolean> textures=new HashMap<>();
     private java.lang.reflect.Method feed,openTrade;
     private JsonObject chart=new JsonObject(),market;
@@ -140,7 +144,13 @@ public final class PlanetAtlas extends Screen {
     @Override public boolean isPauseScreen(){return false;}
     private void text(GuiGraphics g,String s,int x,int y,int c){AtlasType.add(s,x,y,c);}
     private void text(GuiGraphics g,String s,int x,int y,int c,int max){AtlasType.add(s,x,y,c,max);}
-    private void dot(GuiGraphics g,int x,int y,int r,int c){g.fill(x-r,y-r,x+r+1,y+r+1,c);}
+    private void text(GuiGraphics g,String s,int x,int y,int c,int max,int face){AtlasType.add(s,x,y,c,max,face);}
+    /** Bodies are discs: one span per row, so translucent halos stay even. */
+    private void dot(GuiGraphics g,int x,int y,int r,int c){
+        if(r<2){g.fill(x-r,y-r,x+r+1,y+r+1,c);return;}
+        double rr=(r+.5)*(r+.5);
+        for(int dy=-r;dy<=r;dy++){int hw=(int)sqrt(rr-dy*dy);g.fill(x-hw,y+dy,x+hw+1,y+dy+1,c);}
+    }
     private void outline(GuiGraphics g,int x0,int y0,int x1,int y1,int c){
         g.fill(x0,y0,x1,y0+1,c);g.fill(x0,y1-1,x1,y1,c);g.fill(x0,y0+1,x0+1,y1-1,c);g.fill(x1-1,y0+1,x1,y1-1,c);
     }
@@ -220,8 +230,8 @@ public final class PlanetAtlas extends Screen {
         g.fill(0,bottom+8,width,height,0xed141414);
         g.fill(16,bottom+8,right,bottom+9,0xff262626);
         // The page tag flickers twice on entry, then holds.
-        if(t>=100 || ((int)(t/25)&1)==1){g.fill(16,14,47,30,GOLD);text(g,dossier?" 02":" 01",21,18,INK);}
-        text(g,NavText.tr(dossier?"atlas.header_file":"atlas.header"),56,18,WHITE);
+        if(t>=100 || ((int)(t/25)&1)==1){g.fill(16,14,47,30,GOLD);text(g,dossier?"02":"01",24,18,INK,0,TECH);}
+        text(g,NavText.tr(dossier?"atlas.header_file":"atlas.header"),56,18,WHITE,0,LABEL);
         int[] marks={0xfff62a2a,GOLD,0xff06a2a2};
         for(int i=0;i<3;i++)g.fill(right-68+i*4,18,right-66+i*4,26,marks[i]);
         boolean shut=mx>=right-52 && mx<right && my>=top-28 && my<top;
@@ -238,10 +248,10 @@ public final class PlanetAtlas extends Screen {
         double reveal=expo((t-120)/400);
         launch(g,enabled,hot,reveal,t);
         if(reveal>.55)text(g,trade?(market==null?"市场未连接":"查看挂单    /    ENTER"):NavText.tr(!dossier?"atlas.open_file":enabled?"atlas.set_beacon":"atlas.no_entry"),left+9,bottom-15,
-            enabled?INK:GRAY,right-left-58);
+            enabled?INK:GRAY,right-left-58,LABEL);
         String key=MAP.getTranslatedKeyMessage().getString();
         text(g,trade?"↑ ↓   选择资源      /      TAB   星球资料      /      ← →   切换天体":dossier&&!goods(n).isEmpty()?"TAB   资源行情      /      ← →   切换天体      /      ESC   星图":NavText.tr(dossier?"atlas.footer_file":"atlas.footer_map",key),16,height-17,GRAY,width-100);
-        text(g,String.format(Locale.ROOT,"BODIES  %02d",nodes.size()),right-58,height-17,SOFT,58);
+        text(g,String.format(Locale.ROOT,"BODIES  %02d",nodes.size()),right-58,height-17,SOFT,58,TECH);
         AtlasType.paint(g);if(change!=0 && elapsed(change)<SWEEP)matrix(g);
     }
     /** Primary action: signal block with a cut corner, hatching and an arrow. Hover inverts to paper; the hatching drifts. */
@@ -271,20 +281,14 @@ public final class PlanetAtlas extends Screen {
         int r=min((int)((cx-16)*ORBIT),(int)((bottom-top-42)*0.85));
         double tilt=0.96-0.49*lift;
         r=(int)(r*(0.48+lift*0.52));
-        text(g,NavText.tr(spread?"atlas.orbit_spread":"atlas.orbit"),18,top+2,SOFT);
+        text(g,NavText.tr(spread?"atlas.orbit_spread":"atlas.orbit"),18,top+2,SOFT,0,LABEL);
         g.fill(18,cy,left-10,cy+1,0xff262626);
         g.fill(cx,top+16,cx+1,bottom-12,0xff262626);
         int sx=cx,sy=cy;
         // Background plane: the selected body's frame id as hollow display type.
         AtlasType.ghost(n.body.frame().getName().toUpperCase(Locale.ROOT),14,bottom-70,0xff2c2f33,44,left-30);
         drawRings(g,cx,cy,r,tilt,spread?-1.2+index*2.4:n.phase);
-        // Orbit numbers ride the horizontal axis at each ring's right end once the chart has settled.
-        int span=nodes.size()>1?(int)(r*.79/(nodes.size()-1)):0;
-        if(lift>.95 && span>=14)for(int i=0;i<nodes.size();i++){
-            if(nodes.get(i).distance==0)continue;
-            int x=cx+(int)(r*(0.21+0.79*i/max(1.,nodes.size()-1)));
-            text(g,String.format(Locale.ROOT,"%02d",i+1),x+2,cy+3,i==index?SOFT:0xff5a5d61);
-        }
+        if(bodyX.length!=nodes.size()){bodyX=new int[nodes.size()];bodyY=new int[nodes.size()];}
         for(int i=0;i<nodes.size();i++){
             Node a=nodes.get(i);
             double radius=a.distance==0?0:r*(0.21+0.79*i/max(1.,nodes.size()-1));
@@ -299,7 +303,19 @@ public final class PlanetAtlas extends Screen {
             dot(g,x,y,size+2,0x30000000|(a.color&0xffffff));
             dot(g,x,y,size,a.color);
             if(i==index){sx=x;sy=y;}
+            bodyX[i]=x;bodyY[i]=base;
         }
+        // Orbit numbers ride the horizontal axis at each ring's right end. They flick on once the chart has
+        // settled and give way to any body sitting on that spot.
+        int span=nodes.size()>1?(int)(r*.79/(nodes.size()-1)):0;
+        double settle=elapsed(opened)-OPEN;
+        if(span>=14 && settle>=0 && (settle>=100 || ((int)(settle/25)&1)==1))
+            outer:for(int i=0;i<nodes.size();i++){
+                if(nodes.get(i).distance==0)continue;
+                int x=cx+(int)(r*(0.21+0.79*i/max(1.,nodes.size()-1)));
+                for(int b=0;b<nodes.size();b++)if(abs(bodyX[b]-x-7)<10 && abs(bodyY[b]-cy-7)<10)continue outer;
+                text(g,String.format(Locale.ROOT,"%02d",i+1),x+2,cy+3,i==index?SOFT:0xff5a5d61,0,TECH);
+            }
         // Selection locks on: the brackets close in and the name tag wipes out of the target.
         double pick=out(elapsed(picked)/200);
         int d=9+(int)round(8*(1-pick));
@@ -309,7 +325,7 @@ public final class PlanetAtlas extends Screen {
         g.fill(tag,sy-5,reach,sy+7,0xe6141414);
         if(pick>.55){
             text(g,name(n),tag+5,sy-16,INK,62);
-            text(g,"R  "+NavText.km(n.body.radius()),tag+5,sy-3,SOFT,62);
+            text(g,"R  "+NavText.km(n.body.radius()),tag+5,sy-3,SOFT,62,TECH);
         }
         for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2){
             g.fill(sx+k*d,sy+j*d,sx+k*d+1,sy+j*(d-4),GOLD);
@@ -321,8 +337,8 @@ public final class PlanetAtlas extends Screen {
             int s=10+(int)round(16*out(ping));
             outline(g,sx-s,sy-s,sx+s+1,sy+s+1,((int)(0xb0*(1-ping))<<24)|(GOLD&0xffffff));
         }
-        text(g,NavText.tr(spread?"atlas.space_restore":"atlas.space_spread"),18,bottom-11,GRAY);
-        text(g,NavText.tr("atlas.index",index+1,nodes.size()),left,top+2,SOFT);
+        text(g,NavText.tr(spread?"atlas.space_restore":"atlas.space_spread"),18,bottom-11,GRAY,0,LABEL);
+        text(g,NavText.tr("atlas.index",index+1,nodes.size()),left,top+2,SOFT,0,TECH);
         count=max(1,(bottom-top-43)/20);
         first=max(0,min(max(first,index-count+1),min(index,nodes.size()-count)));
         double t=elapsed(opened);
@@ -344,7 +360,7 @@ public final class PlanetAtlas extends Screen {
                 if(in>=1)g.fill(left,y,left+2,y+18,GOLD);
             }
             if(in<.55)continue;
-            text(g,String.format(Locale.ROOT,"%02d",i+1),left+6,y+5,on?INK:GRAY);
+            text(g,String.format(Locale.ROOT,"%02d",i+1),left+6,y+5,on?INK:GRAY,0,TECH);
             if(!image(g,a,"icon",left+21,y+3,12,12))dot(g,left+27,y+9,2,accent(a));
             text(g,name(a),left+36,y+5,on?INK:WHITE,right-left-81);
             if(a.land() && !on)g.fill(right-37,y+8,right-34,y+11,MINT);
@@ -479,7 +495,7 @@ public final class PlanetAtlas extends Screen {
         else if(Vault.sketch(n.body))text(g,"月面示意  /  地形待同步",18,top+14,GRAY,left-26);
         int color=accent(n),w=right-left;
         dial(g,cx,cy,bezel,color,since);
-        text(g,NavText.tr("atlas.figure",index+1,n.body.frame().getName()),18,top,SOFT,left-26);
+        text(g,NavText.tr("atlas.figure",index+1,n.body.frame().getName()),18,top,SOFT,left-26,TECH);
         g.fill(left,top+1,left+3,top+1+(int)ceil(21*out(since/200)),color);
         // Accent block passes over the name: its front leads, its tail uncovers the new text.
         double sweep=since/320;
@@ -499,7 +515,7 @@ public final class PlanetAtlas extends Screen {
             g.fill(mid,top+30,right,top+47,trade?WHITE:RAISED);
             text(g,"星球资料",left+6,top+34,trade?SOFT:INK,w/2-7);
             text(g,"资源行情",mid+6,top+34,trade?INK:SOFT,w/2-7);
-        }else text(g,"//   OBSERVATION",left,top+33,GRAY,w);
+        }else text(g,"//   OBSERVATION",left,top+33,GRAY,w,LABEL);
         if(trade){rates(g,n,items);return;}
         int available=bottom-top-77;
         int step=max(13,min(32,available/6));
@@ -520,9 +536,9 @@ public final class PlanetAtlas extends Screen {
             g.fill(left,y,left+(int)ceil(6*k),y+1,SOFT);
             if(k<.5)continue;
             text(g,labels[j],left+2,y+max(2,(step-9)/2),GRAY,43);
-            text(g,values[j],left+46,y+max(2,(step-9)/2),j==5&&visit?MINT:WHITE,w-47);
+            text(g,values[j],left+46,y+max(2,(step-9)/2),j==5&&visit?MINT:WHITE,w-47,TECH);
         }
-        text(g,key(n),18,bottom-12,GRAY,left-28);
+        text(g,key(n),18,bottom-12,GRAY,left-28,TECH);
         if(chart.has("map")&&chart.has("visited")){
             int all=0,done=0;
             for(var body:nodes)if(body.land()&&spec(body)!=null){
@@ -530,7 +546,7 @@ public final class PlanetAtlas extends Screen {
             }
             if(all>0&&left>220){
                 int x=left-114;
-                text(g,"到访   "+done+" / "+all,x,bottom-12,WHITE,60);
+                text(g,"到访   "+done+" / "+all,x,bottom-12,WHITE,60,TECH);
                 g.fill(x+57,bottom-9,left-12,bottom-6,LINE);
                 g.fill(x+57,bottom-9,x+57+(int)((left-69-x)*out(since/400))*done/all,bottom-6,GOLD);
             }
@@ -549,7 +565,7 @@ public final class PlanetAtlas extends Screen {
             g.fill(left,y,right,y+resourceGap-1,on?WHITE:RAISED);
             if(on)g.fill(left,y,left+2,y+resourceGap-1,GOLD);
             text(g,value(row,"name",key),left+5,y+(resourceGap-9)/2,on?INK:WHITE,w-75);
-            text(g,"参考 "+value(chart.getAsJsonObject("prices"),key,"—"),right-67,y+(resourceGap-9)/2,on?INK:GRAY,66);
+            text(g,"参考 "+value(chart.getAsJsonObject("prices"),key,"—"),right-67,y+(resourceGap-9)/2,on?INK:GRAY,66,TECH);
             y+=resourceGap;
         }
         if(market==null){text(g,"行情未连接",left,y+6,GRAY,w);return;}
