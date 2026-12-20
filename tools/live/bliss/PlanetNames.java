@@ -170,10 +170,10 @@ public final class PlanetNames {
             Sight card=size>48?sight(cards,id):null;
             if(card!=null && (card.due()?card.feed(room(g,left+size/2,top+13,size/2,11)):card.shown())){
                 focused=id;
-                g.fill(left,top,left+size,top+27,0xd713161b);
-                g.fill(left,top,left+2,top+27,0xfff5ed36);
-                AtlasType.add(title,left+6,top+4,0xfff5ed36,size-10);
-                AtlasType.add(distance,left+6,top+15,0xffeef1ef,size-10);
+                g.fill(left,top,left+size,top+27,0xd7141414);
+                g.fill(left,top,left+2,top+27,0xfffcea00);
+                AtlasType.add(title,left+6,top+4,0xfffcea00,size-10);
+                AtlasType.add(distance,left+6,top+15,0xffb3b3b3,size-10);
             }
         }
         outer:for(var t:tags){
@@ -189,11 +189,11 @@ public final class PlanetNames {
             Sight tag=sight(labels,t.name);
             if(!(tag.due()?tag.feed(visible(g,x,y) && room(g,x,cy,pad,5)):tag.shown()))continue;
             xs[drawn]=x;ys[drawn]=cy;pads[drawn++]=pad;
-            g.fill(x-pad,cy-7,x+pad,cy+6,0xd718191e);
-            g.fill(x-pad,cy-7,x-pad+2,cy+6,0xfff5ed36);
-            AtlasType.center(t.name,x,cy-4,0xfff5f6f2,cap);
+            g.fill(x-pad,cy-7,x+pad,cy+6,0xd7141414);
+            g.fill(x-pad,cy-7,x-pad+2,cy+6,0xfffcea00);
+            AtlasType.center(t.name,x,cy-4,0xfffafafa,cap);
             int stem=cy<y?cy+6:y+5;
-            g.fill(x,stem,x+1,stem+9,0xbef5ed36);
+            g.fill(x,stem,x+1,stem+9,0xbefcea00);
         }
     }
 }

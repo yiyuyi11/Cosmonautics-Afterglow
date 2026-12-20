@@ -102,7 +102,7 @@ public final class EntryBeacon {
     private static long refresh;
     private static String state="";
     private static float sx,sy;
-    private static final int SIGNAL=0xfff5ed36;
+    private static final int SIGNAL=0xfffcea00;
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){
         AtlasType.close();disarm();names=true;vicinity=null;PlanetNames.reset();mark=estimate=null; hidden=near=warned=false;refresh=0;state="";
     }
@@ -320,11 +320,11 @@ public final class EntryBeacon {
         if(!web){fallback[0]=panelX;fallback[1]=panelY;fallback[2]=panelX+w;fallback[3]=panelY+bottom-7;}
         if(names)PlanetNames.draw(g,web?NavigationPanel.box:fallback);
         if(!web){
-            g.fill(panelX,panelY,panelX+w,panelY+bottom-7,0xe3191b20);
+            g.fill(panelX,panelY,panelX+w,panelY+bottom-7,0xe3141414);
             g.fill(panelX,panelY,panelX+2,panelY+16,SIGNAL);
-            g.drawString(font,one,panelX+7,panelY+4,0xffeefaff);
+            g.drawString(font,one,panelX+7,panelY+4,0xfffafafa);
             if(!two.isEmpty())g.drawString(font,two,panelX+7,panelY+16,SIGNAL);
-            if(follow)g.drawString(font,three,panelX+7,panelY+28,0xfffafbf8);
+            if(follow)g.drawString(font,three,panelX+7,panelY+28,0xfffafafa);
         }
         if(mark==null || !"visible".equals(state))return;
         int x=Math.round((sx+1)*g.guiWidth()/2),y=Math.round((1-sy)*g.guiHeight()/2);
@@ -350,8 +350,8 @@ public final class EntryBeacon {
         int cx=Math.clamp(x,pad,width-pad),ty=below?y+18:y-30;
         var tag=PlanetNames.BEACON_TAG;
         if(!(tag.due()?tag.feed(PlanetNames.room(g,cx,ty+6,pad,5)):tag.shown()))return;
-        g.fill(cx-pad,ty,cx+pad,ty+13,0xe614161a);
+        g.fill(cx-pad,ty,cx+pad,ty+13,0xe6141414);
         g.fill(cx-pad,ty,cx-pad+2,ty+13,SIGNAL);
-        AtlasType.center(label,cx,ty+3,0xfffafbf8,width-12);
+        AtlasType.center(label,cx,ty+3,0xfffafafa,width-12);
     }
 }

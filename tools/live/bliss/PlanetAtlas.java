@@ -31,14 +31,17 @@ public final class PlanetAtlas extends Screen {
         if(mc.player!=null && mc.screen==null)mc.setScreen(new PlanetAtlas());
     }
 
-    private static final int GOLD=0xfffcea00, WHITE=0xffedf0ef, GRAY=0xffa2adb1,
-        INK=0xff171719, LINE=0xff40474d, MINT=0xff78dfb2;
+    // AFTERGLOW palette: smoke and paper, one signal yellow for the current item and the primary action.
+    private static final int GOLD=0xfffcea00, WHITE=0xfffafafa, GRAY=0xff8a8a8a, SOFT=0xffb3b3b3,
+        INK=0xff141414, LINE=0xff383838, RAISED=0xff1f1f1f, MINT=0xff00d872;
+    /** Orbits fill this share of the cached ring texture; the measured bezel takes the rim. */
+    private static final double ORBIT=0.86;
     private record Node(CubePlanet body,String name,double distance,double phase,int color){
         boolean land(){return body.linkedDimension()!=null && body.linkedDimension().allowedTransfer().allowToDimension();}
         String dimension(){return body.linkedDimension()==null?"--":body.linkedDimension().key().location().toString();}
     }
     private final List<Node> nodes=new ArrayList<>();
-    private long opened=System.nanoTime();
+    private long opened=System.nanoTime(),picked=opened;
     private int index,first,count,left,right,top,bottom,hover=-1;
     private boolean dossier,spread,trade;
     private int resourceRow,resourceTop,resourceGap;
@@ -92,12 +95,15 @@ public final class PlanetAtlas extends Screen {
     private long change;
     private net.minecraft.client.renderer.texture.DynamicTexture rings;
     private net.minecraft.resources.ResourceLocation ringId;
-    private int ringSelection=-1;
-    private int ringRadius=-1;
+    private java.awt.image.BufferedImage canvas;
+    private int ringSelection=-1,ringRadius=-1,ringPage=-1;
+    private boolean ringSpread;
     // Tile sweep: 7·17 + 4·13 ms of stagger plus 128 ms per tile stays within 300 ms. The radar opens in 400 ms.
     private static final int SWEEP=300,OPEN=400;
     private static double elapsed(long start){return (System.nanoTime()-start)/1e6;}
     private static double unit(double t){return max(0,min(1,t));}
+    /** Fast start, settled finish, no overshoot. */
+    private static double out(double t){double u=1-unit(t);return 1-u*u*u*u;}
 
     private PlanetAtlas(){
         super(NavText.message("atlas.title"));
@@ -126,14 +132,23 @@ public final class PlanetAtlas extends Screen {
         String focus=PlanetNames.focus();
         if(focus!=null && dev.devce.rocketnautics.api.orbit.DeepSpaceHelper.isDeepSpace())
             for(int i=0;i<nodes.size();i++)if(nodes.get(i).body.frame().getName().equals(focus))index=i;
-        opened=System.nanoTime();ringRadius=-1;
+        opened=picked=System.nanoTime();ringRadius=-1;
     }
     @Override public void tick(){if(nodes.isEmpty())load();if(++until%10==0)sync();}
     @Override public boolean isPauseScreen(){return false;}
     private void text(GuiGraphics g,String s,int x,int y,int c){AtlasType.add(s,x,y,c);}
     private void text(GuiGraphics g,String s,int x,int y,int c,int max){AtlasType.add(s,x,y,c,max);}
     private void dot(GuiGraphics g,int x,int y,int r,int c){g.fill(x-r,y-r,x+r+1,y+r+1,c);}
-    private void select(int i){resourceRow=0;if(!nodes.isEmpty())index=Math.floorMod(i,nodes.size());}
+    private void outline(GuiGraphics g,int x0,int y0,int x1,int y1,int c){
+        g.fill(x0,y0,x1,y0+1,c);g.fill(x0,y1-1,x1,y1,c);g.fill(x0,y0+1,x0+1,y1-1,c);g.fill(x1-1,y0+1,x1,y1-1,c);
+    }
+    private void select(int i){
+        resourceRow=0;
+        if(nodes.isEmpty())return;
+        int next=Math.floorMod(i,nodes.size());
+        if(next!=index)picked=System.nanoTime();
+        index=next;
+    }
     private void flip(){trade=false;resourceRow=0;dossier=!dossier;change=System.nanoTime();}
     private void action(){
         if(nodes.isEmpty())return;
@@ -176,53 +191,89 @@ public final class PlanetAtlas extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         right=width-16; left=right-min(227,width*2/5);top=height<265?35:43;bottom=height-27;
         hover=-1;
-        g.fillGradient(0,0,width,height,0xff10131a,0xff090b10);
+        double t=elapsed(opened);
+        g.fillGradient(0,0,width,height,0xff131416,0xff09090a);
         if(!nodes.isEmpty()){
             Node target=nodes.get(index);
-            if(image(g,target,"background",0,0,width,height))g.fill(0,0,width,height,0xd6090b11);
+            if(image(g,target,"background",0,0,width,height))g.fill(0,0,width,height,0xd609090a);
             g.fillGradient(0,0,left,height,0x23000000|(accent(target)&0xffffff),0x00101218);
         }
-        for(int x=16;x<left-7;x+=35)g.fill(x,top,x+1,bottom,0x0effffff);
-        for(int y=top;y<bottom;y+=35)g.fill(16,y,left-7,y+1,0x0effffff);
-        double sec=elapsed(opened)*.001;
+        // Survey grid: faint hairlines with a registration cross on every node.
+        for(int x=16;x<left-7;x+=35)g.fill(x,top,x+1,bottom,0x0affffff);
+        for(int y=top;y<bottom;y+=35)g.fill(16,y,left-7,y+1,0x0affffff);
+        for(int x=16;x<left-7;x+=35)for(int y=top;y<bottom;y+=35){
+            g.fill(x-2,y,x+3,y+1,0x24ffffff);g.fill(x,y-2,x+1,y+3,0x24ffffff);
+        }
+        double sec=t*.001;
         for(int i=1;i<=89;i++){
             int x=16+(int)((i*1013.43+sec*(1+i%5)*.55)%max(1,left-25));
             int y=top+(int)(i*i*17.31%max(1,bottom-top));
             g.fill(x,y,x+1,y+1,((int)(72+44*sin(sec*.83+i))<<24)|0xd5e3f9);
         }
-        g.fill(left-6,top-2,right+5,bottom+4,0xeb15161a);
-        g.fill(0,0,width,35,0xff151519);
-        g.fill(0,bottom+8,width,height,0xed17171a);
-        g.fill(16,14,47,30,GOLD);
-        text(g,dossier?" 02":" 01",21,18,INK);
+        // Side plate wipes in from the right edge; its seam is the only full-height rule.
+        int plate=(int)ceil((right-left+11)*out(t/300));
+        g.fill(right+5-plate,top-2,right+5,bottom+4,0xeb141414);
+        g.fill(right+5-plate,top-2,right+6-plate,bottom+4,LINE);
+        g.fill(0,0,width,35,0xff141414);
+        g.fill(0,bottom+8,width,height,0xed141414);
+        g.fill(16,bottom+8,right,bottom+9,0xff262626);
+        // The page tag flickers twice on entry, then holds.
+        if(t>=100 || ((int)(t/25)&1)==1){g.fill(16,14,47,30,GOLD);text(g,dossier?" 02":" 01",21,18,INK);}
         text(g,NavText.tr(dossier?"atlas.header_file":"atlas.header"),56,18,WHITE);
+        int[] marks={0xfff62a2a,GOLD,0xff06a2a2};
+        for(int i=0;i<3;i++)g.fill(right-68+i*4,18,right-66+i*4,26,marks[i]);
         boolean shut=mx>=right-52 && mx<right && my>=top-28 && my<top;
-        if(shut)g.fill(right-52,14,right,30,LINE);
-        text(g,NavText.tr(dossier?"atlas.back":"atlas.close"),right-42,18,shut?WHITE:GRAY);
-        g.fill(16,35,right,36,LINE);
+        if(shut)g.fill(right-52,14,right,30,WHITE);else outline(g,right-52,14,right,30,LINE);
+        text(g,NavText.tr(dossier?"atlas.back":"atlas.close"),right-42,18,shut?INK:SOFT);
+        int rule=16+(int)((right-16)*out(t/400));
+        g.fill(16,35,rule,36,LINE);
+        g.fill(16,35,min(rule,47),36,GOLD);
         if(nodes.isEmpty()){text(g,NavText.tr("atlas.empty"),20,top,WHITE,width-40);AtlasType.paint(g);return;}
         Node n=nodes.get(index);
         if(dossier)details(g,n);else radar(g,n,mx,my);
         boolean enabled=!dossier||(trade?market!=null:n.land());
         boolean hot=mx>=left && mx<right && my>=bottom-22 && my<bottom;
-        g.fill(left,bottom-22,right,bottom,enabled?(hot?WHITE:GOLD):LINE);
-        text(g,trade?(market==null?"市场未连接":"查看挂单    /    ENTER"):NavText.tr(!dossier?"atlas.open_file":enabled?"atlas.set_beacon":"atlas.no_entry"),left+9,bottom-15,
-            enabled?INK:GRAY,right-left-18);
+        double reveal=out((t-120)/300);
+        launch(g,enabled,hot,reveal,t);
+        if(reveal>.55)text(g,trade?(market==null?"市场未连接":"查看挂单    /    ENTER"):NavText.tr(!dossier?"atlas.open_file":enabled?"atlas.set_beacon":"atlas.no_entry"),left+9,bottom-15,
+            enabled?INK:GRAY,right-left-58);
         String key=MAP.getTranslatedKeyMessage().getString();
-        text(g,trade?"↑ ↓   选择资源      /      TAB   星球资料      /      ← →   切换天体":dossier&&!goods(n).isEmpty()?"TAB   资源行情      /      ← →   切换天体      /      ESC   星图":NavText.tr(dossier?"atlas.footer_file":"atlas.footer_map",key),16,height-17,GRAY,width-32);
+        text(g,trade?"↑ ↓   选择资源      /      TAB   星球资料      /      ← →   切换天体":dossier&&!goods(n).isEmpty()?"TAB   资源行情      /      ← →   切换天体      /      ESC   星图":NavText.tr(dossier?"atlas.footer_file":"atlas.footer_map",key),16,height-17,GRAY,width-100);
+        text(g,String.format(Locale.ROOT,"BODIES  %02d",nodes.size()),right-58,height-17,SOFT,58);
         AtlasType.paint(g);if(change!=0 && elapsed(change)<SWEEP)matrix(g);
+    }
+    /** Primary action: signal block with a cut corner, hatching and an arrow. Hover inverts to paper; the hatching drifts. */
+    private void launch(GuiGraphics g,boolean enabled,boolean hot,double reveal,double t){
+        int x0=left,y0=bottom-22,x1=right,y1=bottom,cut=6;
+        int fill=enabled?(hot?WHITE:GOLD):RAISED;
+        int edge=x0+(int)ceil((x1-x0)*reveal);
+        for(int y=y0;y<y1;y++){
+            int end=min(edge,x1-max(0,y-(y1-cut)));
+            if(end>x0)g.fill(x0,y,end,y+1,fill);
+        }
+        if(!enabled){outline(g,x0,y0,x1,y1,LINE);return;}
+        if(reveal<1)return;
+        int hatch=x1-44,shade=hot?0xffd9d9d9:0xffd6c600,drift=hot?(int)(t/60)%6:0;
+        for(int y=y0+3;y<y1-3;y++){
+            int end=x1-24;
+            for(int s=hatch-Math.floorMod(y+drift,6);s<end;s+=6)if(s+2>hatch)g.fill(max(s,hatch),y,min(s+2,end),y+1,shade);
+        }
+        int cy=(y0+y1)/2,ax=x1-10;
+        g.fill(ax-9,cy,ax,cy+1,INK);
+        for(int i=1;i<=3;i++){g.fill(ax-1-i,cy-i,ax-i,cy-i+1,INK);g.fill(ax-1-i,cy+i,ax-i,cy+i+1,INK);}
     }
     private void radar(GuiGraphics g,Node n,int mx,int my){
         double lift=1-pow(1-unit(elapsed(opened)/OPEN),3);
         int cx=(left+8)/2,cy=(top+bottom)/2+6;
-        int r=min(cx-30,(int)((bottom-top-42)*0.85));
+        // The bezel reaches r/ORBIT, so this keeps it inside the chart and clear of the side plate.
+        int r=min((int)((cx-16)*ORBIT),(int)((bottom-top-42)*0.85));
         double tilt=0.96-0.49*lift;
         r=(int)(r*(0.48+lift*0.52));
-        text(g,NavText.tr(spread?"atlas.orbit_spread":"atlas.orbit"),18,top+2,GRAY);
-        g.fill(18,cy,left-10,cy+1,0xff283239);
-        g.fill(cx,top+16,cx+1,bottom-12,0xff283239);
+        text(g,NavText.tr(spread?"atlas.orbit_spread":"atlas.orbit"),18,top+2,SOFT);
+        g.fill(18,cy,left-10,cy+1,0xff262626);
+        g.fill(cx,top+16,cx+1,bottom-12,0xff262626);
         int sx=cx,sy=cy;
-        drawRings(g,cx,cy,r,tilt);
+        drawRings(g,cx,cy,r,tilt,spread?-1.2+index*2.4:n.phase);
         for(int i=0;i<nodes.size();i++){
             Node a=nodes.get(i);
             double radius=a.distance==0?0:r*(0.21+0.79*i/max(1.,nodes.size()-1));
@@ -238,98 +289,183 @@ public final class PlanetAtlas extends Screen {
             dot(g,x,y,size,a.color);
             if(i==index){sx=x;sy=y;}
         }
+        // Selection locks on: the brackets close in and the name tag wipes out of the target.
+        double pick=out(elapsed(picked)/200);
+        int d=9+(int)round(8*(1-pick));
         int tag=max(18,min(sx+12,left-85));
-        g.fill(tag,sy-19,tag+72,sy-5,GOLD);
-        text(g,name(n),tag+5,sy-16,INK,62);
+        g.fill(tag,sy-19,tag+(int)ceil(72*pick),sy-5,GOLD);
+        if(pick>.55)text(g,name(n),tag+5,sy-16,INK,62);
         for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2){
-            g.fill(sx+k*9,sy+j*9,sx+k*9+1,sy+j*5,GOLD);
-            g.fill(sx+k*9,sy+j*9,sx+k*5,sy+j*9+1,GOLD);
+            g.fill(sx+k*d,sy+j*d,sx+k*d+1,sy+j*(d-4),GOLD);
+            g.fill(sx+k*d,sy+j*d,sx+k*(d-4),sy+j*d+1,GOLD);
         }
         text(g,NavText.tr(spread?"atlas.space_restore":"atlas.space_spread"),18,bottom-11,GRAY);
-        text(g,NavText.tr("atlas.index",index+1,nodes.size()),left,top+2,GRAY);
+        text(g,NavText.tr("atlas.index",index+1,nodes.size()),left,top+2,SOFT);
         count=max(1,(bottom-top-43)/20);
         first=max(0,min(max(first,index-count+1),min(index,nodes.size()-count)));
+        double t=elapsed(opened);
         for(int i=first;i<min(nodes.size(),first+count);i++){
             Node a=nodes.get(i);
             int y=top+16+(i-first)*20;
+            // Rows wipe in from the plate edge, 40 ms apart; text follows once the row is half drawn.
+            double in=out((t-80-40*(i-first))/300);
+            if(in<=0)continue;
             if(mx>=left && mx<right && my>=y && my<y+19)hover=i;
-            g.fill(left,y,right,y+18,i==index?0xfff5f5f2:i==hover?LINE:0xff1d2429);
-            if(i==index)g.fill(left,y,left+2,y+18,GOLD);
+            boolean sel=i==index,on=sel && pick>.5;
+            int x0=right-(int)ceil((right-left)*in);
+            g.fill(x0,y,right,y+18,i==hover && !sel?LINE:0xff1c1c1e);
+            if(sel){
+                g.fill(max(x0,left),y,max(x0,left+(int)ceil((right-left)*pick)),y+18,WHITE);
+                if(in>=1)g.fill(left,y,left+2,y+18,GOLD);
+            }
+            if(in<.55)continue;
             if(!image(g,a,"icon",left+4,y+3,12,12))dot(g,left+10,y+9,2,accent(a));
-            text(g,name(a),left+19,y+5,i==index?INK:WHITE,right-left-64);
-            text(g,NavText.tr(a.land()?"atlas.row_entry":"kind.observe"),right-31,y+5,i==index?INK:a.land()?MINT:GRAY);
+            text(g,name(a),left+19,y+5,on?INK:WHITE,right-left-64);
+            if(a.land() && !on)g.fill(right-37,y+8,right-34,y+11,MINT);
+            text(g,NavText.tr(a.land()?"atlas.row_entry":"kind.observe"),right-31,y+5,on?INK:a.land()?SOFT:GRAY);
         }
         // Scroll track beside a list that does not fit.
         if(nodes.size()>count){
             int y0=top+16,h=count*20-2;
             g.fill(right+3,y0,right+5,y0+h,LINE);
             int t0=y0+h*first/nodes.size(),t1=y0+h*(first+count)/nodes.size();
-            g.fill(right+3,t0,right+5,max(t1,t0+4),GRAY);
+            g.fill(right+3,t0,right+5,max(t1,t0+4),SOFT);
+        }
+    }
+    /** Both pages share one texture sized from the chart width, so flipping pages never reallocates it. */
+    private int canvasSize(){return min(1536,max(256,(int)(2*((left+8)/2-16)*minecraft.getWindow().getGuiScale())));}
+    /** True when the cached texture must be repainted. The ARGB buffer is reused across repaints, so
+     * scrolling through bodies redraws in place instead of allocating megabytes per step. */
+    private boolean prepare(int size,int page,boolean spreadOut){
+        boolean fresh=rings==null || ringRadius!=size;
+        if(fresh){
+            releaseRings();
+            rings=new net.minecraft.client.renderer.texture.DynamicTexture(size,size,true);
+            ringId=minecraft.getTextureManager().register("afterglow_orbits",rings);
+            ringRadius=size;
+        }
+        if(!fresh && ringSelection==index && ringPage==page && ringSpread==spreadOut)return false;
+        ringSelection=index;ringPage=page;ringSpread=spreadOut;
+        if(canvas==null || canvas.getWidth()!=size)
+            canvas=new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        return true;
+    }
+    private java.awt.Graphics2D pen(){
+        var pen=canvas.createGraphics();
+        pen.setComposite(java.awt.AlphaComposite.Clear);
+        pen.fillRect(0,0,canvas.getWidth(),canvas.getHeight());
+        pen.setComposite(java.awt.AlphaComposite.SrcOver);
+        pen.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        pen.setRenderingHint(java.awt.RenderingHints.KEY_STROKE_CONTROL,java.awt.RenderingHints.VALUE_STROKE_PURE);
+        pen.translate(canvas.getWidth()*.5,canvas.getHeight()*.5);
+        return pen;
+    }
+    private void upload(){
+        int size=canvas.getWidth();
+        int[] pixels=((java.awt.image.DataBufferInt)canvas.getRaster().getDataBuffer()).getData();
+        var nativeImage=rings.getPixels();
+        for(int k=0;k<pixels.length;k++){
+            int c=pixels[k];
+            nativeImage.setPixelRGBA(k%size,k/size,(c&0xff00ff00)|((c>>>16)&255)|((c&255)<<16));
+        }
+        rings.upload();rings.setFilter(true,false);
+    }
+    /** Radial ticks from inner to outer share of the canvas radius, every step degrees. */
+    private static void ticks(java.awt.Graphics2D pen,double s,int count,int major,int minor,double inMajor,double inMinor,double in,double outer){
+        for(int k=0;k<count;k++){
+            double a=2*PI*k/count,r0=s*(k%major==0?inMajor:k%minor==0?inMinor:in),r1=s*outer;
+            pen.setColor(new java.awt.Color(k%major==0?0xd0b3b3b3:k%minor==0?0x9a8a8a8a:0x66626262,true));
+            pen.draw(new java.awt.geom.Line2D.Double(r0*cos(a),r0*sin(a),r1*cos(a),r1*sin(a)));
         }
     }
     // Rasterize once at device resolution. The opening motion scales the cached texture.
-    private void drawRings(GuiGraphics g,int cx,int cy,int r,double tilt){
+    private void drawRings(GuiGraphics g,int cx,int cy,int r,double tilt,double mark){
         if(r<1)return;
-        int size=min(1536,max(256,(int)(2*(cx-27)*minecraft.getWindow().getGuiScale())));
-        if(rings==null || ringRadius!=size || ringSelection!=index){
-            if(rings==null || ringRadius!=size){
-                releaseRings();
-                rings=new net.minecraft.client.renderer.texture.DynamicTexture(size,size,true);
-                ringId=minecraft.getTextureManager().register("afterglow_orbits",rings);
-                ringRadius=size;
-            }
-            ringSelection=index;
-            var image=new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            var pen=image.createGraphics();
+        int size=canvasSize();
+        if(prepare(size,0,spread)){
+            var pen=pen();
             try{
-                pen.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-                pen.setRenderingHint(java.awt.RenderingHints.KEY_STROKE_CONTROL,java.awt.RenderingHints.VALUE_STROKE_PURE);
-                pen.translate(size*.5,size*.5);
-                pen.scale(1,1/.47);
+                double s=size*.5;
                 for(int i=0;i<nodes.size();i++){
                     if(nodes.get(i).distance==0)continue;
-                    double radius=(size*.5-3)*(.21+.79*i/max(1.,nodes.size()-1));
+                    double radius=s*ORBIT*(.21+.79*i/max(1.,nodes.size()-1));
                     pen.setStroke(new java.awt.BasicStroke(i==index?1.65f:1.1f));
-                    pen.setColor(new java.awt.Color(i==index?0xffc2b652:0xb36a818d,true));
-                    pen.draw(new java.awt.geom.Ellipse2D.Double(-radius,-radius*.47,2*radius,2*radius*.47));
+                    pen.setColor(new java.awt.Color(i==index?0xffc2b652:0x9a626a70,true));
+                    pen.draw(new java.awt.geom.Ellipse2D.Double(-radius,-radius,2*radius,2*radius));
                 }
+                // Measured bezel: 2° ticks, longer every 10° and 30°, and a signal arc at the selected bearing.
+                pen.setStroke(new java.awt.BasicStroke(1.2f));
+                ticks(pen,s,180,15,5,.915,.94,.955,.975);
+                pen.setColor(new java.awt.Color(0x70484848,true));
+                pen.draw(new java.awt.geom.Ellipse2D.Double(-s*.99,-s*.99,s*1.98,s*1.98));
+                pen.setStroke(new java.awt.BasicStroke(3f,java.awt.BasicStroke.CAP_BUTT,java.awt.BasicStroke.JOIN_MITER));
+                pen.setColor(new java.awt.Color(GOLD,true));
+                pen.draw(new java.awt.geom.Arc2D.Double(-s*.99,-s*.99,s*1.98,s*1.98,-toDegrees(mark)-12,24,java.awt.geom.Arc2D.OPEN));
             }finally{pen.dispose();}
-            int[] pixels=((java.awt.image.DataBufferInt)image.getRaster().getDataBuffer()).getData();
-            var nativeImage=rings.getPixels();
-            for(int k=0;k<pixels.length;k++){
-                int c=pixels[k];
-                nativeImage.setPixelRGBA(k%size,k/size,(c&0xff00ff00)|((c>>>16)&255)|((c&255)<<16));
-            }
-            rings.upload();rings.setFilter(true,false);
+            upload();
         }
-        int w=(int)round(r*size/(size-6.)),h=(int)round(w*tilt);
+        int w=(int)round(r/ORBIT),h=(int)round(w*tilt);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         g.blit(ringId,cx-w,cy-h,0,0,2*w,2*h,2*w,2*h);
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
+    /** Dossier bezel around the portrait. Turns in from −45° with a fade over 300 ms. */
+    private void dial(GuiGraphics g,int cx,int cy,int w,int color,double since){
+        if(prepare(canvasSize(),1,false)){
+            var pen=pen();
+            try{
+                double s=canvas.getWidth()*.5;
+                pen.setStroke(new java.awt.BasicStroke(1.2f));
+                ticks(pen,s,120,10,5,.89,.92,.94,.97);
+                pen.setColor(new java.awt.Color(0x60626262,true));
+                pen.draw(new java.awt.geom.Ellipse2D.Double(-s*.86,-s*.86,s*1.72,s*1.72));
+                pen.setStroke(new java.awt.BasicStroke(3f,java.awt.BasicStroke.CAP_BUTT,java.awt.BasicStroke.JOIN_MITER));
+                pen.setColor(new java.awt.Color(color,true));
+                pen.draw(new java.awt.geom.Arc2D.Double(-s*.99,-s*.99,s*1.98,s*1.98,18,48,java.awt.geom.Arc2D.OPEN));
+            }finally{pen.dispose();}
+            upload();
+        }
+        double k=out(since/300);
+        var pose=g.pose();
+        pose.pushPose();
+        pose.translate(cx,cy,0);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float)(-45*(1-k))));
+        pose.translate(-cx,-cy,0);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.setColor(1,1,1,(float)k);
+        g.blit(ringId,cx-w,cy-w,0,0,2*w,2*w,2*w,2*w);
+        g.setColor(1,1,1,1);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        pose.popPose();
+    }
     private void releaseRings(){
         if(ringId!=null)minecraft.getTextureManager().release(ringId);
-        rings=null;ringId=null;
+        rings=null;ringId=null;ringRadius=-1;
     }
-    @Override public void removed(){releaseRings();super.removed();}
+    @Override public void removed(){releaseRings();canvas=null;super.removed();}
     private void details(GuiGraphics g,Node n){
-        int cx=(left+10)/2,cy=(top+bottom)/2,r=max(14,min(cx-32,(bottom-top-40)/2));
+        // The bezel's inner ticks start at 0.89 of its radius, so the portrait stays inside them.
+        int cx=(left+10)/2,cy=(top+bottom)/2,bezel=max(24,min(cx-14,(bottom-top-16)/2)),r=max(14,(int)(bezel*.86)-6);
+        double since=elapsed(max(change,picked));
         g.flush();
-        if(!Vault.portrait(n.body,cx,cy,r))text(g,NavText.tr("atlas.no_image"),cx-30,cy,GRAY);
+        boolean shown=Vault.portrait(n.body,cx,cy,r);
+        if(!shown)text(g,NavText.tr("atlas.no_image"),cx-30,cy,GRAY);
         else if(Vault.sketch(n.body))text(g,"月面示意  /  地形待同步",18,top+14,GRAY,left-26);
-        text(g,NavText.tr("atlas.figure",index+1,n.body.frame().getName()),18,top,GRAY,left-26);
         int color=accent(n),w=right-left;
-        g.fill(left,top+1,left+3,top+22,color);
+        dial(g,cx,cy,bezel,color,since);
+        text(g,NavText.tr("atlas.figure",index+1,n.body.frame().getName()),18,top,SOFT,left-26);
+        g.fill(left,top+1,left+3,top+1+(int)ceil(21*out(since/200)),color);
         AtlasType.headline(name(n),left+10,top+1,WHITE,w-13);
         var meta=spec(n);
         var items=goods(n);
         if(items.isEmpty())trade=false;
         if(!items.isEmpty()){
+            // Tabs invert to paper when selected; yellow stays reserved for the action below.
             int mid=(left+right)/2;
-            g.fill(left,top+30,mid-1,top+47,trade?LINE:GOLD);
-            g.fill(mid,top+30,right,top+47,trade?GOLD:LINE);
-            text(g,"星球资料",left+6,top+34,trade?WHITE:INK,w/2-7);
-            text(g,"资源行情",mid+6,top+34,trade?INK:WHITE,w/2-7);
+            g.fill(left,top+30,mid-1,top+47,trade?RAISED:WHITE);
+            g.fill(mid,top+30,right,top+47,trade?WHITE:RAISED);
+            text(g,"星球资料",left+6,top+34,trade?SOFT:INK,w/2-7);
+            text(g,"资源行情",mid+6,top+34,trade?INK:SOFT,w/2-7);
         }else text(g,"//   OBSERVATION",left,top+33,GRAY,w);
         if(trade){rates(g,n,items);return;}
         int available=bottom-top-77;
@@ -344,7 +480,12 @@ public final class PlanetAtlas extends Screen {
         for(int j=0;j<labels.length;j++){
             int y=top+52+j*step;
             if(y+12>bottom-24)break;
-            g.fill(left,y,right,y+1,0xff33353a);
+            // Each rule draws left to right, 40 ms after the one above; its values follow.
+            double k=out((since-60-40*j)/300);
+            if(k<=0)break;
+            g.fill(left,y,left+(int)ceil(w*k),y+1,LINE);
+            g.fill(left,y,left+(int)ceil(6*k),y+1,SOFT);
+            if(k<.5)continue;
             text(g,labels[j],left+2,y+max(2,(step-9)/2),GRAY,43);
             text(g,values[j],left+46,y+max(2,(step-9)/2),j==5&&visit?MINT:WHITE,w-47);
         }
@@ -358,7 +499,7 @@ public final class PlanetAtlas extends Screen {
                 int x=left-114;
                 text(g,"到访   "+done+" / "+all,x,bottom-12,WHITE,60);
                 g.fill(x+57,bottom-9,left-12,bottom-6,LINE);
-                g.fill(x+57,bottom-9,x+57+45*done/all,bottom-6,color);
+                g.fill(x+57,bottom-9,x+57+(int)((left-69-x)*out(since/400))*done/all,bottom-6,GOLD);
             }
         }
     }
@@ -372,7 +513,8 @@ public final class PlanetAtlas extends Screen {
             var row=items.get(i).getAsJsonObject();
             String key=value(row,"item","");
             boolean on=i==resourceRow;
-            g.fill(left,y,right,y+resourceGap-1,on?WHITE:0xff24262a);
+            g.fill(left,y,right,y+resourceGap-1,on?WHITE:RAISED);
+            if(on)g.fill(left,y,left+2,y+resourceGap-1,GOLD);
             text(g,value(row,"name",key),left+5,y+(resourceGap-9)/2,on?INK:WHITE,w-75);
             text(g,"参考 "+value(chart.getAsJsonObject("prices"),key,"—"),right-67,y+(resourceGap-9)/2,on?INK:GRAY,66);
             y+=resourceGap;
@@ -406,6 +548,7 @@ public final class PlanetAtlas extends Screen {
             line+=17;
         }
     }
+    /** Page flip: ink tiles retract diagonally toward their corner, each trailing a short signal edge. */
     private void matrix(GuiGraphics g){
         double t=elapsed(change);
         for(int x=0;x<8;x++)for(int y=0;y<5;y++){
@@ -413,8 +556,9 @@ public final class PlanetAtlas extends Screen {
             if(k<=0)continue;
             int x0=16+(right-16)*x/8,y0=top+(bottom-top)*y/5;
             int x1=16+(right-16)*(x+1)/8,y1=top+(bottom-top)*(y+1)/5;
-            g.fill(x0,y0,x0+(int)ceil((x1-x0)*k),y0+(int)ceil((y1-y0)*k),
-                k<0.32 && (x+y)%4==0?GOLD:(x+y)%2==0?INK:0xff222a2f);
+            int ex=x0+(int)ceil((x1-x0)*k),ey=y0+(int)ceil((y1-y0)*k);
+            g.fill(x0,y0,ex,ey,(x+y)%2==0?INK:0xff1a1a1b);
+            if(k>.15 && k<.6)g.fill(ex-1,y0,ex,ey,0x80fcea00);
         }
     }
 }

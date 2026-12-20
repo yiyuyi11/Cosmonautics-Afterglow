@@ -6,71 +6,153 @@
 </head>
 <body>
 <div id="flight" class="flight off">
-    <div class="rail">
-        <span class="tab">NAV  /  01</span>
-        <span class="caption">AFTERGLOW</span>
-        <span class="spacer"></span>
-        <span class="lit"></span><span class="tick"></span><span class="tick"></span>
-    </div>
-    <div class="core">
-        <div class="head">
-            <div class="phase"><span class="slashes">//</span><span id="mode">径向投影</span></div>
-            <span id="world">主世界</span>
+    <div class="stage">
+        <div class="rail">
+            <div class="tag"><span class="tag-k">NAV</span><span class="tag-n">01</span></div>
+            <span class="crumb">//  DEEP SPACE</span>
+            <span class="grow"></span>
+            <span class="reg r1"></span><span class="reg r2"></span><span class="reg r3"></span>
         </div>
-        <div class="coords">
-            <div class="axis"><span class="unit">X</span><span id="x">0</span></div>
-            <div class="axis second"><span class="unit">Z</span><span id="z">0</span></div>
+        <div class="core">
+            <div class="plate"></div>
+            <div class="edge"></div>
+            <div class="head">
+                <div class="phase"><span class="pin"></span><span id="mode" class="normal">径向投影</span></div>
+                <span id="world">主世界</span>
+            </div>
+            <div class="ruler">
+                <span class="t big"></span><span class="t"></span><span class="t"></span><span class="t"></span>
+                <span class="t mid"></span><span class="t"></span><span class="t"></span><span class="t"></span>
+                <span class="t big"></span><span class="t"></span><span class="t"></span><span class="t"></span>
+                <span class="t mid"></span><span class="t"></span><span class="t"></span><span class="t"></span>
+                <span class="t big"></span><span class="t"></span><span class="t"></span><span class="t"></span>
+                <span class="t mid"></span><span class="t"></span><span class="t"></span><span class="t"></span>
+                <span class="t big"></span>
+            </div>
+            <div class="coords">
+                <div class="axis"><span class="unit">X</span><span id="x">0</span></div>
+                <div class="split"></div>
+                <div class="axis"><span class="unit">Z</span><span id="z">0</span></div>
+            </div>
+            <div id="telemetry"></div>
+            <span class="brk tl"></span><span class="brk tr"></span><span class="brk bl"></span><span class="brk br"></span>
+            <div class="scan"></div>
         </div>
-        <div id="telemetry"></div>
-    </div>
-    <div id="lock" class="lock off">
-        <div class="destination">
-            <span id="bearing">信标</span>
-            <span id="target"></span>
+        <div id="lock" class="lock off">
+            <div class="beam"></div>
+            <div class="destination">
+                <span id="bearing">信标</span>
+                <span id="target"></span>
+            </div>
+            <div id="delta"></div>
         </div>
-        <div id="delta"></div>
     </div>
 </div>
 </body>
 <style>
+    /* AFTERGLOW 设计语言 · 运行界面家族：烟黑底、纸白字、一处信号黄；宽体英文管结构，技术字管数字。
+       仅用 ApricityUI 1.3.2 支持的写法。不放 SVG、背景图、backdrop-filter 和无限循环动画，
+       避免 HUD 常驻时额外的离屏纹理与逐帧重绘。自定义字体只用于纯 ASCII 节点，中文仍走 default。 */
+    @font-face { font-family:"AG Label"; src:url("archivoexpanded-medium.ttf"); }
+    @font-face { font-family:"AG Tech"; src:url("spacegrotesk-medium.ttf"); }
+
     html,body { margin:0; width:100%; height:100%; pointer-events:none; }
-    body { font-family:default; color:#fafbf8; font-size:8px; }
-    .flight { position:fixed; top:14%; right:2%; width:192px; max-width:64%; pointer-events:none; }
+    body { font-family:default; color:#fafafa; font-size:8px; }
+    .flight { position:fixed; top:14%; right:2%; width:200px; max-width:64%; pointer-events:none; }
+    .stage { position:relative; width:100%; }
     .rail,.head,.phase,.coords,.axis,.destination { display:flex; flex-direction:row; align-items:center; }
-    .rail { gap:2px; height:10px; }
-    .tab,.caption { font-size:6px; font-weight:bold; letter-spacing:1px; padding:1px 4px; }
-    .tab { background-color:#f5ed36; color:#181914; }
-    .caption { background-color:rgba(23,25,28,0.91); color:#e3e5e4; }
-    .spacer { flex-grow:1; }
-    .lit,.tick { width:3px; height:3px; background-color:#72767b; }
-    .lit { background-color:#f5ed36; }
-    .core,.lock { background-color:rgba(19,21,25,0.91); border-bottom:1px solid #101114; }
-    .head { justify-content:space-between; background-color:rgba(76,79,82,0.38); padding:3px 6px; border-bottom:1px solid #55585a; gap:5px; }
-    .phase { gap:4px; flex-shrink:0; font-size:9px; font-weight:bold; }
-    .slashes,.approach { color:#f5ed36; }
-    #world { max-width:114px; color:#e0e3e5; text-align:right; word-break:break-all; }
-    .coords { padding:4px 0; }
-    .axis { width:95px; justify-content:center; gap:5px; }
-    .second { border-left:1px solid #55585a; }
-    .unit { color:#bfc4c9; border:1px solid #74787a; font-size:7px; padding:0px 2px; }
-    #x,#z { width:69px; font-size:11px; font-weight:bold; white-space:nowrap; }
-    #telemetry { font-size:8px; color:#e7eaed; padding:3px 5px; border-top:1px solid #505456; white-space:pre-wrap; }
-    .lock { margin-top:2px; border-left:2px solid #f5ed36; }
-    .destination { padding:4px 6px 3px 5px; justify-content:space-between; gap:3px; flex-wrap:wrap; }
-    #bearing { color:#f5ed36; font-weight:bold; font-size:8px; white-space:nowrap; }
-    #target { font-size:8px; color:#e1e3e6; white-space:pre-wrap; }
-    #delta { background-color:rgba(88,91,92,0.32); padding:3px 5px; font-size:8px; white-space:pre-wrap; word-break:break-all; }
+
+    /* 顶栏：黄色编号签 + 面包屑 + 注册色条 */
+    .rail { height:11px; gap:4px; margin-bottom:2px; }
+    .tag { display:flex; flex-direction:row; align-items:center; height:11px; background-color:#fcea00; }
+    .tag-k,.tag-n { font-family:"AG Label",sans-serif; font-size:6px; letter-spacing:1px; color:#141414; padding:0 3px; }
+    .tag-n { background-color:#141414; color:#fcea00; height:11px; line-height:11px; }
+    .crumb { font-family:"AG Label",sans-serif; font-size:6px; letter-spacing:1px; color:#b3b3b3; white-space:pre; }
+    .grow { flex-grow:1; }
+    .reg { width:2px; height:7px; }
+    .r1 { background-color:#f62a2a; } .r2 { background-color:#fcea00; } .r3 { background-color:#06a2a2; }
+
+    /* 主体：底板单独成层，入场时横向擦出，文字不被拉伸 */
+    .core { position:relative; padding-bottom:1px; }
+    .plate { position:absolute; left:0; top:0; right:0; bottom:0;
+        background-image:linear-gradient(to bottom, rgba(31,31,31,0.94), rgba(20,20,20,0.9)); border-bottom:1px solid #383838; }
+    .edge { position:absolute; left:0; top:0; width:100%; height:1px; background-color:#fcea00; }
+    .head { position:relative; justify-content:space-between; padding:5px 7px 4px 6px; gap:6px; }
+    .phase { gap:4px; flex-shrink:0; }
+    .pin { width:2px; height:9px; background-color:#fcea00; }
+    #mode { font-size:8px; font-weight:bold; color:#fafafa; padding:1px 4px; border:1px solid #626262;
+        transition:background-color 200ms ease, color 200ms ease, border-color 200ms ease; }
+    #mode.approach { background-color:#fcea00; color:#141414; border-color:#fcea00; animation:alarm 300ms linear both; }
+    #world { max-width:112px; color:#b3b3b3; text-align:right; word-break:break-all; }
+
+    /* 刻度尺：测绘纹理，一屏只用这一种 */
+    .ruler { position:relative; display:flex; flex-direction:row; align-items:flex-end; justify-content:space-between;
+        height:4px; margin:0 7px; border-bottom:1px solid #383838; }
+    .t { width:1px; height:1px; background-color:#484848; }
+    .t.mid { height:2px; background-color:#626262; }
+    .t.big { height:3px; background-color:#8a8a8a; }
+
+    .coords { position:relative; padding:5px 0 4px 0; }
+    .axis { width:99px; padding-left:8px; gap:6px; }
+    .split { width:1px; height:12px; background-color:#383838; }
+    .unit { font-family:"AG Label",sans-serif; font-size:6px; color:#141414; background-color:#b3b3b3; padding:1px 2px; }
+    #x,#z { width:74px; font-family:"AG Tech",sans-serif; font-size:11px; letter-spacing:0.5px; color:#fafafa; white-space:nowrap; }
+    #telemetry { position:relative; font-size:8px; color:#b3b3b3; margin:0 7px; padding:3px 0 4px 0;
+        border-top:1px solid #282828; white-space:pre-wrap; }
+
+    /* 角括号：信息框只标四角，不围整圈边框 */
+    .brk { position:absolute; width:4px; height:4px; border-color:#8a8a8a; }
+    .tl { left:-2px; top:-2px; border-left:1px solid #8a8a8a; border-top:1px solid #8a8a8a; }
+    .tr { right:-2px; top:-2px; border-right:1px solid #8a8a8a; border-top:1px solid #8a8a8a; }
+    .bl { left:-2px; bottom:-2px; border-left:1px solid #8a8a8a; border-bottom:1px solid #8a8a8a; }
+    .br { right:-2px; bottom:-2px; border-right:1px solid #8a8a8a; border-bottom:1px solid #8a8a8a; }
+    .scan { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; opacity:0; }
+
+    /* 信标：左缘黄条是唯一的竖向强调 */
+    .lock { position:relative; margin-top:3px; padding-left:3px; background-color:rgba(20,20,20,0.9); border-bottom:1px solid #383838; }
+    .beam { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; }
+    .destination { padding:4px 7px 3px 5px; justify-content:space-between; gap:4px; flex-wrap:wrap; }
+    #bearing { color:#fcea00; font-weight:bold; font-size:8px; white-space:nowrap; }
+    #target { font-size:8px; color:#fafafa; white-space:pre-wrap; }
+    #delta { margin:0 7px 0 5px; padding:3px 0 4px 0; border-top:1px solid #282828; color:#b3b3b3;
+        font-size:8px; white-space:pre-wrap; word-break:break-all; }
+
     .off { display:none; }
-    @keyframes rise { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:translateY(0px); } }
-    @keyframes slide { from { opacity:0; transform:translateX(-2px); } to { opacity:1; transform:translateX(0px); } }
-    @keyframes depart { from { opacity:1; transform:translateY(0px); } to { opacity:0; transform:translateY(-2px); } }
-    .flight.leaving { animation:depart 300ms ease-in forwards; }
-    .open .rail { animation:rise 230ms cubic-bezier(0.16,1,0.3,1) 0ms both; }
-    .open .core { animation:rise 270ms cubic-bezier(0.16,1,0.3,1) 0ms both; }
-    .open .head { animation:slide 230ms cubic-bezier(0.16,1,0.3,1) 60ms both; }
-    .open .coords { animation:slide 240ms cubic-bezier(0.16,1,0.3,1) 104ms both; }
-    .open .lock { animation:rise 260ms cubic-bezier(0.16,1,0.3,1) 200ms both; }
-    .open .destination { animation:slide 220ms cubic-bezier(0.16,1,0.3,1) 224ms both; }
-    .open #delta { animation:slide 224ms cubic-bezier(0.16,1,0.3,1) 276ms both; }
+
+    /* 动效：短、硬、无过冲。入场 ≤ 600ms，错开 40ms；退场 200ms；闪烁点亮只用于入场。 */
+    @keyframes flash { 0% { opacity:0; } 10% { opacity:0.5; } 11% { opacity:0; } 20% { opacity:0.5; } 21% { opacity:0; }
+        40% { opacity:0.5; } 41% { opacity:0; } 100% { opacity:1; } }
+    @keyframes alarm { 0% { opacity:1; } 24% { opacity:1; } 25% { opacity:0.2; } 49% { opacity:0.2; } 50% { opacity:1; }
+        74% { opacity:1; } 75% { opacity:0.2; } 99% { opacity:0.2; } 100% { opacity:1; } }
+    @keyframes wipe { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    @keyframes wipeY { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+    @keyframes left { from { opacity:0; transform:translateX(-6px); } to { opacity:1; transform:translateX(0px); } }
+    @keyframes right { from { opacity:0; transform:translateX(6px); } to { opacity:1; transform:translateX(0px); } }
+    @keyframes rise { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0px); } }
+    @keyframes brk { from { opacity:0; transform:scale(2.2); } to { opacity:1; transform:scale(1); } }
+    @keyframes sweep { 0% { opacity:0; transform:translateX(0px); } 6% { opacity:0.9; transform:translateX(4px); }
+        85% { opacity:0.6; transform:translateX(196px); }
+        100% { opacity:0; transform:translateX(198px); } }
+    @keyframes depart { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(8px); } }
+    @keyframes fold { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+
+    .open .tag { animation:flash 400ms linear 0ms both; }
+    .open .crumb { animation:left 300ms ease-out 80ms both; }
+    .open .reg { animation:wipeY 200ms ease-out 120ms both; transform-origin:50% 100%; }
+    .open .plate { animation:wipe 360ms cubic-bezier(0.16,1,0.3,1) 40ms both; transform-origin:100% 50%; }
+    .open .edge { animation:wipe 400ms ease-out 120ms both; transform-origin:0% 50%; }
+    .open .head { animation:right 300ms ease-out 160ms both; }
+    .open .ruler { animation:wipe 400ms ease-out 200ms both; transform-origin:0% 50%; }
+    .open .coords { animation:flash 360ms linear 240ms both; }
+    .open #telemetry { animation:rise 300ms ease-out 320ms both; }
+    .open .brk { animation:brk 300ms cubic-bezier(0.16,1,0.3,1) 280ms both; }
+    .open .scan { animation:sweep 520ms cubic-bezier(0.16,1,0.3,1) 160ms both; }
+    .open .lock { animation:right 300ms cubic-bezier(0.16,1,0.3,1) 360ms both; }
+    .open .beam { animation:wipeY 300ms ease-out 400ms both; transform-origin:50% 0%; }
+    .open .destination { animation:left 300ms ease-out 440ms both; }
+    .open #delta { animation:flash 360ms linear 480ms both; }
+
+    .flight.leaving { animation:depart 200ms ease-in forwards; }
+    .leaving .edge { animation:fold 200ms ease-in forwards; transform-origin:100% 50%; }
 </style>
 </html>
