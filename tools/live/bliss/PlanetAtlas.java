@@ -275,7 +275,16 @@ public final class PlanetAtlas extends Screen {
         g.fill(18,cy,left-10,cy+1,0xff262626);
         g.fill(cx,top+16,cx+1,bottom-12,0xff262626);
         int sx=cx,sy=cy;
+        // Background plane: the selected body's frame id as hollow display type.
+        AtlasType.ghost(n.body.frame().getName().toUpperCase(Locale.ROOT),14,bottom-70,0xff2c2f33,44,left-30);
         drawRings(g,cx,cy,r,tilt,spread?-1.2+index*2.4:n.phase);
+        // Orbit numbers ride the horizontal axis at each ring's right end once the chart has settled.
+        int span=nodes.size()>1?(int)(r*.79/(nodes.size()-1)):0;
+        if(lift>.95 && span>=14)for(int i=0;i<nodes.size();i++){
+            if(nodes.get(i).distance==0)continue;
+            int x=cx+(int)(r*(0.21+0.79*i/max(1.,nodes.size()-1)));
+            text(g,String.format(Locale.ROOT,"%02d",i+1),x+2,cy+3,i==index?SOFT:0xff5a5d61);
+        }
         for(int i=0;i<nodes.size();i++){
             Node a=nodes.get(i);
             double radius=a.distance==0?0:r*(0.21+0.79*i/max(1.,nodes.size()-1));
@@ -294,9 +303,14 @@ public final class PlanetAtlas extends Screen {
         // Selection locks on: the brackets close in and the name tag wipes out of the target.
         double pick=out(elapsed(picked)/200);
         int d=9+(int)round(8*(1-pick));
-        int tag=max(18,min(sx+12,left-85));
-        g.fill(tag,sy-19,tag+(int)ceil(72*pick),sy-5,GOLD);
-        if(pick>.55)text(g,name(n),tag+5,sy-16,INK,62);
+        int tag=max(18,min(sx+12,left-85)),reach=tag+(int)ceil(72*pick);
+        g.fill(tag,sy-19,reach,sy-5,GOLD);
+        // Readout under the tag: the body's radius, the one figure every body has.
+        g.fill(tag,sy-5,reach,sy+7,0xe6141414);
+        if(pick>.55){
+            text(g,name(n),tag+5,sy-16,INK,62);
+            text(g,"R  "+NavText.km(n.body.radius()),tag+5,sy-3,SOFT,62);
+        }
         for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2){
             g.fill(sx+k*d,sy+j*d,sx+k*d+1,sy+j*(d-4),GOLD);
             g.fill(sx+k*d,sy+j*d,sx+k*(d-4),sy+j*d+1,GOLD);
@@ -321,8 +335,9 @@ public final class PlanetAtlas extends Screen {
                 if(in>=1)g.fill(left,y,left+2,y+18,GOLD);
             }
             if(in<.55)continue;
-            if(!image(g,a,"icon",left+4,y+3,12,12))dot(g,left+10,y+9,2,accent(a));
-            text(g,name(a),left+19,y+5,on?INK:WHITE,right-left-64);
+            text(g,String.format(Locale.ROOT,"%02d",i+1),left+6,y+5,on?INK:GRAY);
+            if(!image(g,a,"icon",left+21,y+3,12,12))dot(g,left+27,y+9,2,accent(a));
+            text(g,name(a),left+36,y+5,on?INK:WHITE,right-left-81);
             if(a.land() && !on)g.fill(right-37,y+8,right-34,y+11,MINT);
             text(g,NavText.tr(a.land()?"atlas.row_entry":"kind.observe"),right-31,y+5,on?INK:a.land()?SOFT:GRAY);
         }

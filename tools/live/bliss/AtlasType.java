@@ -22,7 +22,8 @@ final class AtlasType {
     private static final int[] repeats=new int[COUNT],lefts=new int[COUNT],tops=new int[COUNT],colors=new int[COUNT],
         widths=new int[COUNT],spans=new int[COUNT],lineRepeat=new int[COUNT],lineSlot=new int[COUNT];
     private static final int[] sizes=new int[COUNT];
-    private static final boolean[] shown=new boolean[COUNT],centers=new boolean[COUNT],clips=new boolean[COUNT],taken=new boolean[COUNT];
+    private static final boolean[] shown=new boolean[COUNT],centers=new boolean[COUNT],clips=new boolean[COUNT],taken=new boolean[COUNT],
+        outlines=new boolean[COUNT];
     private static Object doc,body;
     private static long generation;
     private static float scale;
@@ -30,13 +31,16 @@ final class AtlasType {
     private static Field root;
     private static boolean disabled;
     /** max>0 caps the text at that many GUI pixels: an ellipsis in HTML, a plain cut in the vanilla font. */
-    private record Line(String label,int x,int y,int color,int max,boolean centered,int size){}
-    static void headline(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,max,false,18));}
+    private record Line(String label,int x,int y,int color,int max,boolean centered,int size,boolean outline){}
+    static void headline(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,max,false,18,false));}
+    /** Background display type: hollow glyphs stroked in color, so lines and rings behind stay visible.
+     * Without ApricityUI the vanilla fallback paints it solid, so pick a color close to the backdrop. */
+    static void ghost(String label,int x,int y,int color,int size,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,size,true));}
     private static final ArrayList<Line> lines=new ArrayList<>();
-    static void add(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,false,0));}
-    static void add(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,0));}
-    static void center(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,true,0));}
-    static void center(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),true,0));}
+    static void add(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,false,0,false));}
+    static void add(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,0,false));}
+    static void center(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,true,0,false));}
+    static void center(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),true,0,false));}
     private static void drop(){
         if(doc!=null)try{remove.invoke(doc);}catch(ReflectiveOperationException|RuntimeException ignored){}
         doc=body=null;Arrays.fill(elements,null);Arrays.fill(labels,null);Arrays.fill(shown,false);
@@ -122,11 +126,12 @@ final class AtlasType {
             int w=l.centered?(clip?l.max+6:span(j)):clip?l.max:0;
             int left=Math.round((l.centered?l.x-w/2:l.x)/k),top=Math.round((l.y-1)/k),width=Math.round(w/k);
             if(shown[j] && lefts[j]==left && tops[j]==top && colors[j]==l.color && widths[j]==width
-                    && centers[j]==l.centered && clips[j]==clip && sizes[j]==l.size)continue;
-            sizes[j]=l.size;
+                    && centers[j]==l.centered && clips[j]==clip && sizes[j]==l.size && outlines[j]==l.outline)continue;
+            sizes[j]=l.size;outlines[j]=l.outline;
+            String hex=Integer.toHexString(l.color|0xff000000).substring(2);
             // An ellipsis needs a clipping box. Its 2px padding keeps tall glyphs inside.
-            style.invoke(elements[j],"display:block;left:"+left+"px;top:"+(clip?top-2:top)+"px;color:#"
-                +Integer.toHexString(l.color|0xff000000).substring(2)+";"
+            style.invoke(elements[j],"display:block;left:"+left+"px;top:"+(clip?top-2:top)+"px;"
+                +(l.outline?"color:transparent;text-stroke:"+String.format(java.util.Locale.ROOT,"%.2f",1/k)+"px #"+hex+";":"color:#"+hex+";")
                 +(l.size>0?"font-weight:bold;font-size:"+Math.round(l.size/k)+"px;line-height:"+Math.round((l.size+3)/k)+"px;":"")
                 +(w>0?"width:"+width+"px;":"")+(l.centered?"text-align:center;":"")
                 +(clip?"padding:2px 0;overflow:hidden;text-overflow:ellipsis;":""));

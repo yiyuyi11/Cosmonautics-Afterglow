@@ -34,6 +34,7 @@
         <div id="lock" class="lock off">
             <div class="beam"></div>
             <div class="destination">
+                <span class="lk">LOCK</span>
                 <span id="bearing">信标</span>
                 <span id="target"></span>
             </div>
@@ -113,7 +114,8 @@
     .lock { position:relative; margin-top:3px; padding-left:3px; background-color:rgba(20,20,20,0.9); border-bottom:1px solid #383838; }
     .beam { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; }
     .destination { padding:4px 7px 3px 5px; justify-content:space-between; gap:4px; flex-wrap:wrap; }
-    #bearing { color:#fcea00; font-weight:bold; font-size:8px; white-space:nowrap; }
+    .lk { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#141414; background-color:#fcea00; padding:1px 3px; }
+    #bearing { flex-grow:1; color:#fafafa; font-weight:bold; font-size:8px; white-space:nowrap; }
     #target { font-family:"AG Tech"; font-size:8px; color:#fafafa; white-space:pre-wrap; }
     #delta { margin:0 7px 0 5px; padding:3px 0 4px 0; border-top:1px solid #282828; color:#b3b3b3;
         font-family:"AG Tech"; font-size:8px; white-space:pre-wrap; word-break:break-all; }
@@ -155,7 +157,7 @@
     .open .lock { animation:right 300ms cubic-bezier(0.19,1,0.22,1) 360ms both; }
     .open .beam { animation:wipeY 300ms ease-out 400ms both; transform-origin:50% 0%; }
     .open .destination { animation:left 300ms ease-out 440ms both; }
-    .open #bearing { animation:flick 100ms steps(1,end) 480ms both; }
+    .open .lk,.open #bearing { animation:flick 100ms steps(1,end) 480ms both; }
     .open #delta { animation:flash 360ms linear 480ms both; }
 
     .flight.leaving { animation:depart 200ms ease-in forwards; }
