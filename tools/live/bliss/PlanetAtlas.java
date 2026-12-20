@@ -315,6 +315,12 @@ public final class PlanetAtlas extends Screen {
             g.fill(sx+k*d,sy+j*d,sx+k*d+1,sy+j*(d-4),GOLD);
             g.fill(sx+k*d,sy+j*d,sx+k*(d-4),sy+j*d+1,GOLD);
         }
+        // One ping per selection: a square pulse leaves the brackets and fades within 300 ms.
+        double ping=elapsed(picked)/300;
+        if(ping<1){
+            int s=10+(int)round(16*out(ping));
+            outline(g,sx-s,sy-s,sx+s+1,sy+s+1,((int)(0xb0*(1-ping))<<24)|(GOLD&0xffffff));
+        }
         text(g,NavText.tr(spread?"atlas.space_restore":"atlas.space_spread"),18,bottom-11,GRAY);
         text(g,NavText.tr("atlas.index",index+1,nodes.size()),left,top+2,SOFT);
         count=max(1,(bottom-top-43)/20);
@@ -331,7 +337,10 @@ public final class PlanetAtlas extends Screen {
             int x0=right-(int)ceil((right-left)*in);
             g.fill(x0,y,right,y+18,i==hover && !sel?LINE:0xff1c1c1e);
             if(sel){
-                g.fill(max(x0,left),y,max(x0,left+(int)ceil((right-left)*pick)),y+18,WHITE);
+                int front=max(x0,left+(int)ceil((right-left)*pick));
+                g.fill(max(x0,left),y,front,y+18,WHITE);
+                // The inversion is led by a signal edge until it reaches the far side.
+                if(pick<1 && front>left+3)g.fill(front-3,y,front,y+18,GOLD);
                 if(in>=1)g.fill(left,y,left+2,y+18,GOLD);
             }
             if(in<.55)continue;
@@ -472,7 +481,14 @@ public final class PlanetAtlas extends Screen {
         dial(g,cx,cy,bezel,color,since);
         text(g,NavText.tr("atlas.figure",index+1,n.body.frame().getName()),18,top,SOFT,left-26);
         g.fill(left,top+1,left+3,top+1+(int)ceil(21*out(since/200)),color);
-        AtlasType.headline(name(n),left+10,top+1,WHITE,w-13);
+        // Accent block passes over the name: its front leads, its tail uncovers the new text.
+        double sweep=since/320;
+        if(sweep<1){
+            int x0=left+6,span=w-6;
+            int front=x0+(int)(span*expo(sweep/.55)),tail=x0+(int)(span*expo((sweep-.45)/.55));
+            if(front>tail)g.fill(tail,top+1,front,top+22,GOLD);
+        }
+        if(sweep>=.72)AtlasType.headline(name(n),left+10,top+1,WHITE,w-13);
         var meta=spec(n);
         var items=goods(n);
         if(items.isEmpty())trade=false;

@@ -279,6 +279,8 @@ public final class EntryBeacon {
         return f!=null && f.world.equals(world)?f.x+" "+f.z:null;
     }
     private static final int[] fallback=new int[4];
+    /** When the beacon last came into view, for the lock-on motion; 0 while it is not visible. */
+    private static long sighted;
     // Below the action bar, titles and chat, so those stay readable over the labels.
     @SubscribeEvent public static void layers(RegisterGuiLayersEvent e){
         e.registerBelow(VanillaGuiLayers.OVERLAY_MESSAGE,ResourceLocation.fromNamespaceAndPath("afterglow_bliss","navigation"),EntryBeacon::hud);
@@ -288,11 +290,12 @@ public final class EntryBeacon {
         var mc=Minecraft.getInstance();
         // Chat keeps the navigation in view. Other screens, F1 and F3 hide it.
         if(hidden || mc.options.hideGui || mc.player==null || (mc.screen!=null && !(mc.screen instanceof ChatScreen))
-                || mc.getDebugOverlay().showDebugScreen()){NavigationPanel.hide();return;}
+                || mc.getDebugOverlay().showDebugScreen()){NavigationPanel.hide();sighted=0;return;}
         boolean space=DeepSpaceHelper.isDeepSpace();
         boolean active=space && vicinity!=null && estimate!=null && System.nanoTime()-stamp<=300_000_000L;
         if(!active){
             NavigationPanel.dismiss();
+            sighted=0;
             if(space && names)PlanetNames.draw(g,null);
             return;
         }
@@ -326,23 +329,31 @@ public final class EntryBeacon {
             if(!two.isEmpty())g.drawString(font,two,panelX+7,panelY+16,SIGNAL);
             if(follow)g.drawString(font,three,panelX+7,panelY+28,0xfffafafa);
         }
-        if(mark==null || !"visible".equals(state))return;
+        if(mark==null || !"visible".equals(state)){sighted=0;return;}
         int x=Math.round((sx+1)*g.guiWidth()/2),y=Math.round((1-sy)*g.guiHeight()/2);
+        // Lock-on: the diamond closes from 2.4× to its rest size in 220 ms, then the leader draws up.
+        long now=System.nanoTime();
+        if(sighted==0)sighted=now;
+        double t=(now-sighted)/1e6,u=1-Math.min(1,t/220);
+        int outer=5+(int)Math.round(7*u*u*u),inner=outer-1;
 
         // Flip the leader at the top edge. Keep the label clear of the diamond.
         boolean below=y<31;
-        int top=below?y+5:y-18;
-        g.fill(x-1,top,x+2,top+14,0xc0111316);
-        g.fill(x,top,x+1,top+14,SIGNAL);
-        for(int i=-5;i<=5;i++){
-            int a=5-Math.abs(i);
+        int top=below?y+5:y-18,lead=(int)Math.ceil(14*Math.min(1,Math.max(0,(t-120)/160)));
+        if(lead>0){
+            g.fill(x-1,below?top:top+14-lead,x+2,below?top+lead:top+14,0xc0111316);
+            g.fill(x,below?top:top+14-lead,x+1,below?top+lead:top+14,SIGNAL);
+        }
+        for(int i=-outer;i<=outer;i++){
+            int a=outer-Math.abs(i);
             g.fill(x-a-1,y+i,x+a+2,y+i+1,0xd0111316);
         }
-        for(int i=-4;i<=4;i++){
-            int a=4-Math.abs(i);
+        for(int i=-inner;i<=inner;i++){
+            int a=inner-Math.abs(i);
             g.fill(x-a-1,y+i,x-a+1,y+i+1,SIGNAL);
             g.fill(x+a,y+i,x+a+2,y+i+1,SIGNAL);
         }
+        if(t<280)return;
         String label=follow?miss:NavText.name(mark.world)+"  X "+mark.x+"  Z "+mark.z;
         int width=g.guiWidth();
         if(width<32 || g.guiHeight()<46)return;

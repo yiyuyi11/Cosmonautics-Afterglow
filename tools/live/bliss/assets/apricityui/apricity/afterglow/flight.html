@@ -78,9 +78,12 @@
     .head { position:relative; justify-content:space-between; padding:5px 7px 4px 6px; gap:6px; }
     .phase { gap:4px; flex-shrink:0; }
     .pin { width:2px; height:9px; background-color:#fcea00; }
-    #mode { font-size:8px; font-weight:bold; color:#fafafa; padding:1px 4px; border:1px solid #626262;
+    #mode { position:relative; overflow:hidden; font-size:8px; font-weight:bold; color:#fafafa; padding:1px 4px; border:1px solid #626262;
         transition:background-color 200ms ease, color 200ms ease, border-color 200ms ease; }
-    #mode.approach { background-color:#fcea00; color:#141414; border-color:#fcea00; animation:alarm 300ms linear both; }
+    #mode.approach { background-color:#fcea00; color:#141414; border-color:#fcea00; }
+    /* 强调色块掠过：转入预计再入时一块纸白扫过阶段标签。伪元素在文本节点之外，Java 写字不会清掉它。 */
+    #mode.approach::before { content:""; position:absolute; left:0; top:0; width:100%; height:100%; background-color:#fafafa;
+        animation:cover 360ms cubic-bezier(1,0,0.7,1) both; }
     #world { max-width:112px; color:#b3b3b3; text-align:right; word-break:break-all; }
 
     /* 刻度尺：测绘纹理，一屏只用这一种。三层重复渐变代替 25 个节点：6px 细刻度、30px 中刻度、90px 主刻度，
@@ -111,7 +114,9 @@
     .scan { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; opacity:0; }
 
     /* 信标：左缘黄条是唯一的竖向强调 */
-    .lock { position:relative; margin-top:3px; padding-left:3px; background-color:rgba(20,20,20,0.9); border-bottom:1px solid #383838; }
+    .lock { position:relative; overflow:hidden; margin-top:3px; padding-left:3px; background-color:rgba(20,20,20,0.9); border-bottom:1px solid #383838; }
+    /* 锁定信标时一块信号黄从左到右掠过整行，掠过后露出读数 */
+    .lock::after { content:""; position:absolute; left:0; top:0; width:100%; height:100%; background-color:#fcea00; opacity:0; }
     .beam { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; }
     .destination { padding:4px 7px 3px 5px; justify-content:space-between; gap:4px; flex-wrap:wrap; }
     .lk { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#141414; background-color:#fcea00; padding:1px 3px; }
@@ -127,8 +132,8 @@
     @keyframes flick { 0% { opacity:0; } 25% { opacity:1; } 50% { opacity:0; } 75% { opacity:1; } 100% { opacity:1; } }
     @keyframes flash { 0% { opacity:0; } 10% { opacity:0.5; } 11% { opacity:0; } 20% { opacity:0.5; } 21% { opacity:0; }
         40% { opacity:0.5; } 41% { opacity:0; } 100% { opacity:1; } }
-    @keyframes alarm { 0% { opacity:1; } 24% { opacity:1; } 25% { opacity:0.2; } 49% { opacity:0.2; } 50% { opacity:1; }
-        74% { opacity:1; } 75% { opacity:0.2; } 99% { opacity:0.2; } 100% { opacity:1; } }
+    @keyframes cover { 0% { opacity:1; transform:translateX(-101%); } 45% { opacity:1; transform:translateX(0%); }
+        55% { opacity:1; transform:translateX(0%); } 99% { opacity:1; transform:translateX(101%); } 100% { opacity:0; transform:translateX(101%); } }
     @keyframes wipe { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     @keyframes wipeY { from { transform:scaleY(0); } to { transform:scaleY(1); } }
     @keyframes left { from { opacity:0; transform:translateX(-6px); } to { opacity:1; transform:translateX(0px); } }
@@ -155,6 +160,7 @@
     .open .brk { animation:brk 300ms cubic-bezier(0.19,1,0.22,1) 280ms both; }
     .open .scan { animation:sweep 520ms cubic-bezier(0.19,1,0.22,1) 160ms both; }
     .open .lock { animation:right 300ms cubic-bezier(0.19,1,0.22,1) 360ms both; }
+    .open .lock::after { animation:cover 400ms cubic-bezier(1,0,0.7,1) 380ms both; }
     .open .beam { animation:wipeY 300ms ease-out 400ms both; transform-origin:50% 0%; }
     .open .destination { animation:left 300ms ease-out 440ms both; }
     .open .lk,.open #bearing { animation:flick 100ms steps(1,end) 480ms both; }

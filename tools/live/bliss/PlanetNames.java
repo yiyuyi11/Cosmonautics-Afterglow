@@ -124,19 +124,26 @@ public final class PlanetNames {
      * after two samples in a row agree, and a label unseen for 0.5 s starts over. */
     static final class Sight {
         private boolean shown,raw;
-        private long next,seen;
+        private long next,seen,since;
         boolean due(){
             long now=System.nanoTime();
-            if(now-seen>500_000_000L)next=0;
+            // A fresh start also forgets the old verdict, so the label replays its entrance when it returns.
+            if(now-seen>500_000_000L){next=0;shown=false;}
             seen=now;
             return next==0 || now>=next;
         }
         boolean feed(boolean value){
+            boolean was=shown;
             if(next==0 || value==raw)shown=value;
             raw=value;next=seen+100_000_000L;
+            if(shown && !was)since=seen;
             return shown;
         }
         boolean shown(){return shown;}
+        /** Milliseconds since the label last appeared. */
+        double age(){return (System.nanoTime()-since)/1e6;}
+        /** Endfield quick flick: hidden, shown, hidden, shown, 25 ms each, then steady. */
+        boolean lit(){double t=age();return t>=100 || ((int)(t/25)&1)==1;}
     }
     static final Sight AIM=new Sight(),BEACON=new Sight(),BEACON_TAG=new Sight();
     private static final java.util.HashMap<String,Sight> cards=new java.util.HashMap<>(),labels=new java.util.HashMap<>();
@@ -170,10 +177,15 @@ public final class PlanetNames {
             Sight card=size>48?sight(cards,id):null;
             if(card!=null && (card.due()?card.feed(room(g,left+size/2,top+13,size/2,11)):card.shown())){
                 focused=id;
-                g.fill(left,top,left+size,top+27,0xd7141414);
+                // The card wipes out of its signal edge in 160 ms; text follows once the plate is mostly drawn.
+                double k=card.age()/160,u=1-Math.min(1,Math.max(0,k));
+                int reach=left+2+(int)Math.ceil((size-2)*(1-u*u*u*u));
+                g.fill(left,top,reach,top+27,0xd7141414);
                 g.fill(left,top,left+2,top+27,0xfffcea00);
-                AtlasType.add(title,left+6,top+4,0xfffcea00,size-10);
-                AtlasType.add(distance,left+6,top+15,0xffb3b3b3,size-10);
+                if(k>=.6){
+                    AtlasType.add(title,left+6,top+4,0xfffcea00,size-10);
+                    AtlasType.add(distance,left+6,top+15,0xffb3b3b3,size-10);
+                }
             }
         }
         outer:for(var t:tags){
@@ -189,6 +201,7 @@ public final class PlanetNames {
             Sight tag=sight(labels,t.name);
             if(!(tag.due()?tag.feed(visible(g,x,y) && room(g,x,cy,pad,5)):tag.shown()))continue;
             xs[drawn]=x;ys[drawn]=cy;pads[drawn++]=pad;
+            if(!tag.lit())continue;
             g.fill(x-pad,cy-7,x+pad,cy+6,0xd7141414);
             g.fill(x-pad,cy-7,x-pad+2,cy+6,0xfffcea00);
             AtlasType.center(t.name,x,cy-4,0xfffafafa,cap);
