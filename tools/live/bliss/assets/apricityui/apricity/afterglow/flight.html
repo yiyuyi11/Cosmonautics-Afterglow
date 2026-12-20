@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="aui-viewport" content="mode=gui">
+    <meta name="aui-preload">
 </head>
 <body>
 <div id="flight" class="flight off">
@@ -20,15 +21,7 @@
                 <div class="phase"><span class="pin"></span><span id="mode" class="normal">径向投影</span></div>
                 <span id="world">主世界</span>
             </div>
-            <div class="ruler">
-                <span class="t big"></span><span class="t"></span><span class="t"></span><span class="t"></span>
-                <span class="t mid"></span><span class="t"></span><span class="t"></span><span class="t"></span>
-                <span class="t big"></span><span class="t"></span><span class="t"></span><span class="t"></span>
-                <span class="t mid"></span><span class="t"></span><span class="t"></span><span class="t"></span>
-                <span class="t big"></span><span class="t"></span><span class="t"></span><span class="t"></span>
-                <span class="t mid"></span><span class="t"></span><span class="t"></span><span class="t"></span>
-                <span class="t big"></span>
-            </div>
+            <div class="ruler"></div>
             <div class="coords">
                 <div class="axis"><span class="unit">X</span><span id="x">0</span></div>
                 <div class="split"></div>
@@ -51,8 +44,10 @@
 </body>
 <style>
     /* AFTERGLOW 设计语言 · 运行界面家族：烟黑底、纸白字、一处信号黄；宽体英文管结构，技术字管数字。
-       仅用 ApricityUI 1.3.2 支持的写法。不放 SVG、背景图、backdrop-filter 和无限循环动画，
-       避免 HUD 常驻时额外的离屏纹理与逐帧重绘。自定义字体只用于纯 ASCII 节点，中文仍走 default。 */
+       仅用 ApricityUI 1.3.2 支持的写法。不放 SVG、背景图、backdrop-filter 和无限循环动画：
+       静止的页面能复用离屏绘制缓存，常驻 HUD 不必逐帧重绘。
+       AUI 的字体链逐码点回退，并在链尾追加 default，所以字体链只写自定义字体本身：
+       混排行里的中文自动落到默认字体，写 sans-serif 反而会让中文落到 AWT 的逻辑字体。 */
     @font-face { font-family:"AG Label"; src:url("archivoexpanded-medium.ttf"); }
     @font-face { font-family:"AG Tech"; src:url("spacegrotesk-medium.ttf"); }
 
@@ -65,9 +60,11 @@
     /* 顶栏：黄色编号签 + 面包屑 + 注册色条 */
     .rail { height:11px; gap:4px; margin-bottom:2px; }
     .tag { display:flex; flex-direction:row; align-items:center; height:11px; background-color:#fcea00; }
-    .tag-k,.tag-n { font-family:"AG Label",sans-serif; font-size:6px; letter-spacing:1px; color:#141414; padding:0 3px; }
+    .tag-k,.tag-n { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#141414; padding:0 3px; }
     .tag-n { background-color:#141414; color:#fcea00; height:11px; line-height:11px; }
-    .crumb { font-family:"AG Label",sans-serif; font-size:6px; letter-spacing:1px; color:#b3b3b3; white-space:pre; }
+    /* 顶栏直接压在场景上，亮面行星前需要一圈暗晕保证可读 */
+    .crumb { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#d9d9d9; white-space:pre;
+        text-shadow:0 0 2px rgba(0,0,0,0.85); }
     .grow { flex-grow:1; }
     .reg { width:2px; height:7px; }
     .r1 { background-color:#f62a2a; } .r2 { background-color:#fcea00; } .r3 { background-color:#06a2a2; }
@@ -85,19 +82,23 @@
     #mode.approach { background-color:#fcea00; color:#141414; border-color:#fcea00; animation:alarm 300ms linear both; }
     #world { max-width:112px; color:#b3b3b3; text-align:right; word-break:break-all; }
 
-    /* 刻度尺：测绘纹理，一屏只用这一种 */
-    .ruler { position:relative; display:flex; flex-direction:row; align-items:flex-end; justify-content:space-between;
-        height:4px; margin:0 7px; border-bottom:1px solid #383838; }
-    .t { width:1px; height:1px; background-color:#484848; }
-    .t.mid { height:2px; background-color:#626262; }
-    .t.big { height:3px; background-color:#8a8a8a; }
+    /* 刻度尺：测绘纹理，一屏只用这一种。三层重复渐变代替 25 个节点：6px 细刻度、30px 中刻度、90px 主刻度，
+       宽 181px 让首尾都落在主刻度上。 */
+    .ruler { position:relative; width:181px; height:4px; margin:0 9px 0 10px; border-bottom:1px solid #383838;
+        background-image:
+            repeating-linear-gradient(to right, #8a8a8a 0px, #8a8a8a 1px, transparent 1px, transparent 90px),
+            repeating-linear-gradient(to right, #626262 0px, #626262 1px, transparent 1px, transparent 30px),
+            repeating-linear-gradient(to right, #484848 0px, #484848 1px, transparent 1px, transparent 6px);
+        background-size:181px 3px, 181px 2px, 181px 1px;
+        background-position:0px 1px, 0px 2px, 0px 3px;
+        background-repeat:no-repeat; }
 
     .coords { position:relative; padding:5px 0 4px 0; }
     .axis { width:99px; padding-left:8px; gap:6px; }
     .split { width:1px; height:12px; background-color:#383838; }
-    .unit { font-family:"AG Label",sans-serif; font-size:6px; color:#141414; background-color:#b3b3b3; padding:1px 2px; }
-    #x,#z { width:74px; font-family:"AG Tech",sans-serif; font-size:11px; letter-spacing:0.5px; color:#fafafa; white-space:nowrap; }
-    #telemetry { position:relative; font-size:8px; color:#b3b3b3; margin:0 7px; padding:3px 0 4px 0;
+    .unit { font-family:"AG Label"; font-size:6px; color:#141414; background-color:#b3b3b3; padding:1px 2px; }
+    #x,#z { width:74px; font-family:"AG Tech"; font-size:11px; letter-spacing:0.5px; color:#fafafa; white-space:nowrap; }
+    #telemetry { position:relative; font-family:"AG Tech"; font-size:8px; color:#b3b3b3; margin:0 7px; padding:3px 0 4px 0;
         border-top:1px solid #282828; white-space:pre-wrap; }
 
     /* 角括号：信息框只标四角，不围整圈边框 */
@@ -113,13 +114,15 @@
     .beam { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; }
     .destination { padding:4px 7px 3px 5px; justify-content:space-between; gap:4px; flex-wrap:wrap; }
     #bearing { color:#fcea00; font-weight:bold; font-size:8px; white-space:nowrap; }
-    #target { font-size:8px; color:#fafafa; white-space:pre-wrap; }
+    #target { font-family:"AG Tech"; font-size:8px; color:#fafafa; white-space:pre-wrap; }
     #delta { margin:0 7px 0 5px; padding:3px 0 4px 0; border-top:1px solid #282828; color:#b3b3b3;
-        font-size:8px; white-space:pre-wrap; word-break:break-all; }
+        font-family:"AG Tech"; font-size:8px; white-space:pre-wrap; word-break:break-all; }
 
     .off { display:none; }
 
-    /* 动效：短、硬、无过冲。入场 ≤ 600ms，错开 40ms；退场 200ms；闪烁点亮只用于入场。 */
+    /* 动效：短、硬、无过冲。入场 ≤ 600ms，错开 40ms；退场 200ms；闪烁点亮只用于入场。
+       小元素用终末地的快速闪动：半周期 25ms、两个周期；大面积用 easeOutExpo。 */
+    @keyframes flick { 0% { opacity:0; } 25% { opacity:1; } 50% { opacity:0; } 75% { opacity:1; } 100% { opacity:1; } }
     @keyframes flash { 0% { opacity:0; } 10% { opacity:0.5; } 11% { opacity:0; } 20% { opacity:0.5; } 21% { opacity:0; }
         40% { opacity:0.5; } 41% { opacity:0; } 100% { opacity:1; } }
     @keyframes alarm { 0% { opacity:1; } 24% { opacity:1; } 25% { opacity:0.2; } 49% { opacity:0.2; } 50% { opacity:1; }
@@ -136,20 +139,23 @@
     @keyframes depart { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(8px); } }
     @keyframes fold { from { transform:scaleX(1); } to { transform:scaleX(0); } }
 
-    .open .tag { animation:flash 400ms linear 0ms both; }
+    .open .tag { animation:flick 100ms steps(1,end) 0ms both; }
     .open .crumb { animation:left 300ms ease-out 80ms both; }
     .open .reg { animation:wipeY 200ms ease-out 120ms both; transform-origin:50% 100%; }
-    .open .plate { animation:wipe 360ms cubic-bezier(0.16,1,0.3,1) 40ms both; transform-origin:100% 50%; }
+    .open .plate { animation:wipe 400ms cubic-bezier(0.19,1,0.22,1) 40ms both; transform-origin:100% 50%; }
     .open .edge { animation:wipe 400ms ease-out 120ms both; transform-origin:0% 50%; }
     .open .head { animation:right 300ms ease-out 160ms both; }
+    .open .pin { animation:flick 100ms steps(1,end) 200ms both; }
     .open .ruler { animation:wipe 400ms ease-out 200ms both; transform-origin:0% 50%; }
+    .open .unit { animation:flick 100ms steps(1,end) 240ms both; }
     .open .coords { animation:flash 360ms linear 240ms both; }
     .open #telemetry { animation:rise 300ms ease-out 320ms both; }
-    .open .brk { animation:brk 300ms cubic-bezier(0.16,1,0.3,1) 280ms both; }
-    .open .scan { animation:sweep 520ms cubic-bezier(0.16,1,0.3,1) 160ms both; }
-    .open .lock { animation:right 300ms cubic-bezier(0.16,1,0.3,1) 360ms both; }
+    .open .brk { animation:brk 300ms cubic-bezier(0.19,1,0.22,1) 280ms both; }
+    .open .scan { animation:sweep 520ms cubic-bezier(0.19,1,0.22,1) 160ms both; }
+    .open .lock { animation:right 300ms cubic-bezier(0.19,1,0.22,1) 360ms both; }
     .open .beam { animation:wipeY 300ms ease-out 400ms both; transform-origin:50% 0%; }
     .open .destination { animation:left 300ms ease-out 440ms both; }
+    .open #bearing { animation:flick 100ms steps(1,end) 480ms both; }
     .open #delta { animation:flash 360ms linear 480ms both; }
 
     .flight.leaving { animation:depart 200ms ease-in forwards; }

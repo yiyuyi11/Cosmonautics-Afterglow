@@ -102,8 +102,10 @@ public final class PlanetAtlas extends Screen {
     private static final int SWEEP=300,OPEN=400;
     private static double elapsed(long start){return (System.nanoTime()-start)/1e6;}
     private static double unit(double t){return max(0,min(1,t));}
-    /** Fast start, settled finish, no overshoot. */
+    /** Fast start, settled finish, no overshoot. For small marks. */
     private static double out(double t){double u=1-unit(t);return 1-u*u*u*u;}
+    /** easeOutExpo, for plates and rows: almost all of the travel in the first third. */
+    private static double expo(double t){double u=unit(t);return u>=1?1:1-pow(2,-10*u);}
 
     private PlanetAtlas(){
         super(NavText.message("atlas.title"));
@@ -211,7 +213,7 @@ public final class PlanetAtlas extends Screen {
             g.fill(x,y,x+1,y+1,((int)(72+44*sin(sec*.83+i))<<24)|0xd5e3f9);
         }
         // Side plate wipes in from the right edge; its seam is the only full-height rule.
-        int plate=(int)ceil((right-left+11)*out(t/300));
+        int plate=(int)ceil((right-left+11)*expo(t/400));
         g.fill(right+5-plate,top-2,right+5,bottom+4,0xeb141414);
         g.fill(right+5-plate,top-2,right+6-plate,bottom+4,LINE);
         g.fill(0,0,width,35,0xff141414);
@@ -233,7 +235,7 @@ public final class PlanetAtlas extends Screen {
         if(dossier)details(g,n);else radar(g,n,mx,my);
         boolean enabled=!dossier||(trade?market!=null:n.land());
         boolean hot=mx>=left && mx<right && my>=bottom-22 && my<bottom;
-        double reveal=out((t-120)/300);
+        double reveal=expo((t-120)/400);
         launch(g,enabled,hot,reveal,t);
         if(reveal>.55)text(g,trade?(market==null?"市场未连接":"查看挂单    /    ENTER"):NavText.tr(!dossier?"atlas.open_file":enabled?"atlas.set_beacon":"atlas.no_entry"),left+9,bottom-15,
             enabled?INK:GRAY,right-left-58);
@@ -308,7 +310,7 @@ public final class PlanetAtlas extends Screen {
             Node a=nodes.get(i);
             int y=top+16+(i-first)*20;
             // Rows wipe in from the plate edge, 40 ms apart; text follows once the row is half drawn.
-            double in=out((t-80-40*(i-first))/300);
+            double in=expo((t-80-40*(i-first))/400);
             if(in<=0)continue;
             if(mx>=left && mx<right && my>=y && my<y+19)hover=i;
             boolean sel=i==index,on=sel && pick>.5;
