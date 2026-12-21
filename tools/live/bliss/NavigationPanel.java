@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -19,25 +20,31 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
  * same document is retained while the pilot changes dimension. */
 @EventBusSubscriber(modid="afterglow_bliss",value=Dist.CLIENT)
 public final class NavigationPanel {
-    /** The phase line. Java picks the #mode class from this, never from the displayed text. */
+    /** The phase line. Java picks the #mode class from this, never from the displayed text.
+     * SYNC is written only by the crossing hold in dismiss(). */
     enum Mode {
-        NORMAL("normal"),APPROACH("approach");
+        NORMAL("normal"),APPROACH("approach"),SYNC("sync");
         private final String css;
         Mode(String css){this.css=css;}
         String text(){return NavText.tr("mode."+css);}
     }
     private static final String PATH="afterglow/flight.html";
-    private static final String[] IDS={"mode","world","x","z","bearing","target","delta","telemetry"};
+    // Nodes from telemetry on are optional, so resource packs made for older pages keep working.
+    private static final String[] IDS={"mode","world","x","z","bearing","target","delta","telemetry","key","hint"};
+    private static final int OPTIONAL=7;
     private static final Object[] nodes=new Object[IDS.length];
     private static final String[] last=new String[IDS.length];
     /** The panel's box in GUI pixels from the last committed layout. Empty while hidden. */
     static final int[] box=new int[4];
-    private static Method create,find,active,refreshed,text,css,dirty,remove,persist,bounds,viewport,scale;
+    /** How long a dimension crossing keeps the frozen panel up before it leaves. */
+    private static final long HOLD=1_600_000_000L;
+    private static Method create,find,active,refreshed,text,css,style,dirty,remove,persist,bounds,viewport,scale;
     private static Field rx,ry,rw,rh;
-    private static Object document,panel,details;
+    private static Object document,panel,details,meter;
     private static Mode shownMode;
-    private static boolean disabled,visible,marked,persistent;
-    private static long next,exitAt,pausedAt,generation;
+    private static String lockShown,meterShown;
+    private static boolean disabled,visible,persistent;
+    private static long next,exitAt,pausedAt,holdAt,generation;
     private static void bind() throws ReflectiveOperationException {
         Class<?> doc=Class.forName("com.sighs.apricityui.init.Document");
         Class<?> el=Class.forName("com.sighs.apricityui.init.Element");
@@ -51,6 +58,7 @@ public final class NavigationPanel {
         scale=viewport.getReturnType().getMethod("renderScale");
         text=el.getMethod("setTextContent",String.class);
         css=el.getMethod("setClassName",String.class);
+        style=el.getMethod("setInlineStyleCssText",String.class);
         bounds=el.getMethod("getBoundingClientRect");
         Class<?> rect=bounds.getReturnType();
         rx=rect.getField("x");ry=rect.getField("y");rw=rect.getField("width");rh=rect.getField("height");
@@ -63,14 +71,14 @@ public final class NavigationPanel {
     }
     /** (Re)read the nodes. AUI's reload rebuilds the DOM from the template, so the panel starts hidden. */
     private static void attach() throws ReflectiveOperationException {
-        panel=node("flight");details=node("lock");
-        for(int i=0;i<IDS.length;i++)nodes[i]=i==7?find.invoke(document,IDS[i]):node(IDS[i]);
-        Arrays.fill(last,null);Arrays.fill(box,0);shownMode=null;visible=marked=false;exitAt=next=0;
+        panel=node("flight");details=node("lock");meter=find.invoke(document,"meter");
+        for(int i=0;i<IDS.length;i++)nodes[i]=i>=OPTIONAL?find.invoke(document,IDS[i]):node(IDS[i]);
+        Arrays.fill(last,null);Arrays.fill(box,0);shownMode=null;lockShown="lock off";meterShown=null;visible=false;exitAt=next=holdAt=0;
         generation=(long)refreshed.invoke(document);
     }
     private static void close(){
         if(document!=null)try{remove.invoke(document);}catch(ReflectiveOperationException|RuntimeException ignored){}
-        exitAt=pausedAt=0;document=panel=details=null;shownMode=null;visible=marked=persistent=false;
+        exitAt=pausedAt=holdAt=0;document=panel=details=meter=null;shownMode=null;lockShown=meterShown=null;visible=persistent=false;
         Arrays.fill(nodes,null);Arrays.fill(last,null);Arrays.fill(box,0);next=0;
     }
     private static void disable(Throwable problem){
@@ -85,11 +93,22 @@ public final class NavigationPanel {
         box[0]=(int)Math.floor(x*k);box[1]=(int)Math.floor(y*k);
         box[2]=(int)Math.ceil((x+rw.getDouble(r))*k);box[3]=(int)Math.ceil((y+rh.getDouble(r))*k);
     }
-    static void dismiss(){
+    /** No navigation data this frame. A dimension crossing (handoff) first holds the frozen readouts in the
+     * SYNC phase for up to HOLD, so the transfer reads as a state instead of a vanishing panel. */
+    static void dismiss(boolean handoff){
         if(!visible)return;
         long now=System.nanoTime();
         if(exitAt!=0){if(now>=exitAt)off();return;}
         try{
+            if(handoff && holdAt==0){
+                holdAt=now;
+                css.invoke(panel,"flight sync");
+                css.invoke(nodes[0],Mode.SYNC.css);shownMode=Mode.SYNC;
+                last[0]=Mode.SYNC.text();text.invoke(nodes[0],last[0]);
+                dirty.invoke(document,7);
+                return;
+            }
+            if(holdAt!=0 && now-holdAt<HOLD)return;
             css.invoke(panel,"flight leaving");
             dirty.invoke(document,7);
             exitAt=now+300_000_000L;
@@ -101,7 +120,7 @@ public final class NavigationPanel {
         off();
     }
     private static void off(){
-        exitAt=0;
+        exitAt=holdAt=0;
         if(!visible)return;
         try{css.invoke(panel,"flight off");dirty.invoke(document,7);visible=false;next=0;Arrays.fill(box,0);}
         catch(ReflectiveOperationException|RuntimeException|LinkageError e){disable(e);}
@@ -116,7 +135,9 @@ public final class NavigationPanel {
         if(mc.level==null || (mc.screen!=null && !(mc.screen instanceof ChatScreen)) || mc.options.hideGui
                 || mc.getDebugOverlay().showDebugScreen())hide();
     }
-    static boolean show(Mode mode,String world,String x,String z,String bearing,String target,String delta,String instruments){
+    /** grade is "", "capture" or "far" and becomes a class on #lock. closeness is the 0..1 meter fill, negative for none. */
+    static boolean show(Mode mode,String world,String x,String z,String bearing,String target,String delta,String instruments,
+            String grade,double closeness){
         if(disabled || !ModList.get().isLoaded("apricityui"))return false;
         long now=System.nanoTime();
         if(exitAt!=0){visible=false;exitAt=0;}
@@ -124,7 +145,7 @@ public final class NavigationPanel {
             // AUI draws only persistent overlays over a vanilla screen. Chat is the one screen that keeps the panel.
             boolean chat=Minecraft.getInstance().screen instanceof ChatScreen;
             if(document!=null && persistent!=chat){persist.invoke(document,chat);persistent=chat;}
-            if(now<next && visible)return true;
+            if(now<next && visible && holdAt==0)return true;
             if(create==null)bind();
             if(document==null || !Boolean.TRUE.equals(active.invoke(document))){
                 close();
@@ -136,16 +157,19 @@ public final class NavigationPanel {
             if(visible)measure();
             boolean changed=!visible;
             if(!visible){css.invoke(panel,pausedAt!=0 && now-pausedAt<3_000_000_000L?"flight":"flight open");visible=true;pausedAt=0;}
-            boolean hasTarget=!target.isEmpty();
-            if(marked!=hasTarget){
-                css.invoke(details,hasTarget?"lock":"lock off");
-                marked=hasTarget;changed=true;
-            }
+            else if(holdAt!=0){css.invoke(panel,"flight");changed=true;}
+            holdAt=0;
+            String lock=target.isEmpty()?"lock off":grade.isEmpty()?"lock":"lock "+grade;
+            if(!lock.equals(lockShown)){css.invoke(details,lock);lockShown=lock;changed=true;}
             if(mode!=shownMode){css.invoke(nodes[0],mode.css);shownMode=mode;changed=true;}
-            String[] values={mode.text(),world,x,z,bearing,target,delta,instruments};
+            // The empty-lock hint names the atlas key as currently bound.
+            String[] values={mode.text(),world,x,z,bearing,target,delta,instruments,PlanetAtlas.keyName(),NavText.tr("hud.no_beacon")};
             for(int i=0;i<values.length;i++)if(nodes[i]!=null && !values[i].equals(last[i])){
                 text.invoke(nodes[i],values[i]);last[i]=values[i];changed=true;
             }
+            // Whole tenths of a percent, so drift between updates does not restyle the meter every time.
+            String fill=String.format(Locale.ROOT,"width:%.1f%%;",100*Math.max(0,Math.min(1,closeness)));
+            if(meter!=null && !fill.equals(meterShown)){style.invoke(meter,fill);meterShown=fill;changed=true;}
             if(changed)dirty.invoke(document,7);
             next=now+90_000_000L;
             return true;

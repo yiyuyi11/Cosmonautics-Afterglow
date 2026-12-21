@@ -1,0 +1,15 @@
+{"page":"../bliss/assets/apricityui/apricity/afterglow/flight.html",
+ "bg":"../../../preview/low-gloam.jpg","scale":3,
+ "steps":[
+  ["cls", "flight", "flight open"],
+  ["cls", "mode", "normal"],
+  ["txt", "mode", "Radial projection"],
+  ["txt", "world", "Gloam R[0,0]"],
+  ["txt", "x", "8214"],
+  ["txt", "z", "-20611"],
+  ["txt", "telemetry", "H 31.2 km   V 164 m/s   HDG 297°"],
+  ["txt", "bearing", "Beacon  "],
+  ["txt", "target", ""],
+  ["txt", "delta", ""],
+  ["txt", "key", "Left Shift"],
+  ["txt", "hint", "No beacon · pick a target in the atlas"]]}

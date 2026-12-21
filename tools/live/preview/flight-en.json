@@ -1,0 +1,17 @@
+{"page":"../bliss/assets/apricityui/apricity/afterglow/flight.html",
+ "bg":"../../../preview/low-cockpit.jpg","scale":3,
+ "steps":[
+  ["cls", "flight", "flight open"],
+  ["cls", "lock", "lock capture"],
+  ["cls", "mode", "approach"],
+  ["txt", "mode", "Predicted entry"],
+  ["txt", "world", "Verdigris R[-2,5]"],
+  ["txt", "x", "-140118"],
+  ["txt", "z", "300036"],
+  ["txt", "telemetry", "H 9.4 km   V 388 m/s   HDG 071°   T−41.0s"],
+  ["txt", "bearing", "In assist range  Visible"],
+  ["txt", "target", "R[-2,5] X -140000    Z 300000"],
+  ["txt", "delta", "Offset    ΔX +118     ΔZ +36"],
+  ["css", "meter", "width:79.4%"],
+  ["txt", "key", "N"],
+  ["txt", "hint", "No beacon · pick a target in the atlas"]]}

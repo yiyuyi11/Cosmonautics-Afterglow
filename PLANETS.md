@@ -24,7 +24,7 @@
 
 ### 导航界面
 
-客户端选装 [ApricityUI 1.3.2，NeoForge 1.21.1](https://modrinth.com/mod/UfPdUeGy/version/zvKYAERu) 后，补丁使用 AUI 驾驶面板。第一行区分径向投影和预计再入。大号数字为当前 X、Z，下方列出信标目标和相对偏差。方向提示使用当前相机视角，偏差采用世界坐标轴，二者会随视角和轨道分别变化。没有安装 AUI 时仍可使用全部导航命令。
+客户端选装 [ApricityUI 1.3.2，NeoForge 1.21.1](https://modrinth.com/mod/UfPdUeGy/version/zvKYAERu) 后，补丁使用 AUI 驾驶面板。第一行区分径向投影和预计再入。大号数字为当前 X、Z，下方列出信标目标和相对偏差。面板下方的收敛表显示预计落点与信标的接近程度，正中刻痕是辅助修正的 2048 格边界；进入辅助范围时信标行转为绿色，目标在另一颗星球时转为灰色。未设置信标时面板说明原因并给出星图按键。穿过再入边界时面板以「维度转移」状态停留至多 1.6 秒。方向提示使用当前相机视角，偏差采用世界坐标轴，二者会随视角和轨道分别变化。没有安装 AUI 时仍可使用全部导航命令。
 
 面板位于资源路径 `assets/apricityui/apricity/afterglow/flight.html`。可用资源包改颜色和排版，保留元素 ID。Java 端复用 AUI Document，约每 90 毫秒检查一次变化，仅更新发生变化的字段。标记准星在原生 HUD 中逐帧投影。无需 JavaScript 运行时。
 

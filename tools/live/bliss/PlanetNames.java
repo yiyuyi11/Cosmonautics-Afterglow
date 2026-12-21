@@ -21,7 +21,7 @@ import org.joml.Vector4f;
 /** Project from the same orbit and camera as Vault. Never write to a ship or a world render target. */
 public final class PlanetNames {
     private record Body(dev.devce.rocketnautics.content.orbit.universe.CubePlanet planet,String name,Vector3D center,double radius,boolean star) {}
-    private record Tag(String name,float x,float y,double score) {}
+    private record Tag(String name,float x,float y,double score,int color) {}
     private static final ArrayList<Tag> tags=new ArrayList<>();
     private static final Matrix4f inverse=new Matrix4f();
     private static Vec3 eye;
@@ -88,7 +88,7 @@ public final class PlanetNames {
                 if(along<=0 || along>=d)continue;
                 if(other.center.getNormSq()-along*along<other.radius*other.radius)continue outer;
             }
-            tags.add(new Tag(b.name,x,y,x*x+y*y));
+            tags.add(new Tag(b.name,x,y,x*x+y*y,NavText.color(b.planet)));
         }
         tags.sort(Comparator.comparingDouble(Tag::score));
     }
@@ -202,11 +202,12 @@ public final class PlanetNames {
             if(!(tag.due()?tag.feed(visible(g,x,y) && room(g,x,cy,pad,5)):tag.shown()))continue;
             xs[drawn]=x;ys[drawn]=cy;pads[drawn++]=pad;
             if(!tag.lit())continue;
+            // Name tags carry the body's own colour, as in the atlas; signal yellow stays with the aim card and the beacon.
             g.fill(x-pad,cy-7,x+pad,cy+6,0xd7141414);
-            g.fill(x-pad,cy-7,x-pad+2,cy+6,0xfffcea00);
+            g.fill(x-pad,cy-7,x-pad+2,cy+6,t.color);
             AtlasType.center(t.name,x,cy-4,0xfffafafa,cap);
             int stem=cy<y?cy+6:y+5;
-            g.fill(x,stem,x+1,stem+9,0xbefcea00);
+            g.fill(x,stem,x+1,stem+9,0x8cfafafa);
         }
     }
 }

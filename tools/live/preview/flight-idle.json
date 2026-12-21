@@ -1,0 +1,15 @@
+{"page":"../bliss/assets/apricityui/apricity/afterglow/flight.html",
+ "bg":"../../../preview/low-gloam.jpg","scale":3,
+ "steps":[
+  ["cls", "flight", "flight open"],
+  ["txt", "mode", "径向投影"],
+  ["cls", "mode", "normal"],
+  ["txt", "world", "暮林星 R[0,0]"],
+  ["txt", "x", "8214"],
+  ["txt", "z", "-20611"],
+  ["txt", "telemetry", "H 31.2 km   V 164 m/s   视向 297°"],
+  ["txt", "key", "N"],
+  ["txt", "hint", "未设置信标 · 在星图中选择目标"],
+  ["txt", "bearing", "信标  "],
+  ["txt", "target", ""],
+  ["txt", "delta", ""]]}

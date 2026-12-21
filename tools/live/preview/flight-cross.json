@@ -1,0 +1,17 @@
+{"page":"../bliss/assets/apricityui/apricity/afterglow/flight.html",
+ "bg":"../../../preview/low-cinnabar.jpg","scale":3,
+ "steps":[
+  ["cls", "flight", "flight open"],
+  ["cls", "lock", "lock far"],
+  ["txt", "bearing", "信标  地平线下"],
+  ["txt", "target", "R[-2,5] X -140000    Z 300000"],
+  ["txt", "delta", "目标星球   铜锈庭"],
+  ["css", "meter", "width:0%"],
+  ["txt", "mode", "径向投影"],
+  ["cls", "mode", "normal"],
+  ["txt", "world", "朱砂 R[1,-1]"],
+  ["txt", "x", "70112"],
+  ["txt", "z", "-66003"],
+  ["txt", "telemetry", "H 22.0 km   V 240 m/s   视向 180°"],
+  ["txt", "key", "N"],
+  ["txt", "hint", "未设置信标 · 在星图中选择目标"]]}

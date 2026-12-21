@@ -31,11 +31,13 @@
 !/tools/gl/
 !/tools/plot-tests/
 !/tools/probe/
+!/tools/aui_css.py
 !/tools/live/
 /tools/live/*
 !/tools/live/compat_build.py
 !/tools/live/bliss/
 !/tools/live/shiplight/
+!/tools/live/preview/
 **/__pycache__/
 *.pyc
 *.class

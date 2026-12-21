@@ -45,6 +45,8 @@ final class AtlasType {
     static void add(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),false,0,false,BODY));}
     /** Left-aligned line in a structure face. Centered lines stay in BODY: their box is measured with the vanilla font. */
     static void add(String label,int x,int y,int color,int max,int face){lines.add(new Line(label,x,y,color,max>0?max:0,false,0,false,face));}
+    /** Left-aligned bold line at size GUI pixels, for actions that must outrank the body text. */
+    static void add(String label,int x,int y,int color,int max,int face,int size){lines.add(new Line(label,x,y,color,max>0?max:0,false,size,false,face));}
     static void center(String label,int x,int y,int color){lines.add(new Line(label,x,y,color,0,true,0,false,BODY));}
     static void center(String label,int x,int y,int color,int max){lines.add(new Line(label,x,y,color,Math.max(1,max),true,0,false,BODY));}
     private static void drop(){
@@ -93,8 +95,8 @@ final class AtlasType {
         apply.invoke(doc,false);
         Object vp=viewport.invoke(doc);
         float k=(float)scaleOf.invoke(vp);
-        boolean changed=false;
-        if(k!=scale){
+        boolean changed=false,rescaled=k!=scale;
+        if(rescaled){
             style.invoke(body,"font-size:"+Math.round(9.4f/k)+"px;line-height:"+Math.round(11/k)+"px;");
             scale=k;changed=true;
         }
@@ -131,7 +133,7 @@ final class AtlasType {
             boolean clip=l.max>0 && (!l.centered || span(j)-6>l.max);
             int w=l.centered?(clip?l.max+6:span(j)):clip?l.max:0;
             int left=Math.round((l.centered?l.x-w/2:l.x)/k),top=Math.round((l.y-1)/k),width=Math.round(w/k);
-            if(shown[j] && lefts[j]==left && tops[j]==top && colors[j]==l.color && widths[j]==width
+            if(shown[j] && !rescaled && lefts[j]==left && tops[j]==top && colors[j]==l.color && widths[j]==width
                     && centers[j]==l.centered && clips[j]==clip && sizes[j]==l.size && outlines[j]==l.outline && faces[j]==l.face)continue;
             sizes[j]=l.size;outlines[j]=l.outline;faces[j]=l.face;
             String hex=Integer.toHexString(l.color|0xff000000).substring(2);
@@ -139,7 +141,9 @@ final class AtlasType {
             style.invoke(elements[j],"display:block;left:"+left+"px;top:"+(clip?top-2:top)+"px;"
                 +(l.outline?"color:transparent;text-stroke:"+String.format(java.util.Locale.ROOT,"%.2f",1/k)+"px #"+hex+";":"color:#"+hex+";")
                 +FACES[l.face]
-                +(l.size>0?"font-weight:bold;font-size:"+Math.round(l.size/k)+"px;line-height:"+Math.round((l.size+3)/k)+"px;":"")
+                // Structure labels sit a step below the body: small wide capitals with tracking, on the body's line height.
+                +(l.size>0?"font-weight:bold;font-size:"+Math.round(l.size/k)+"px;line-height:"+Math.round((l.size+3)/k)+"px;"
+                    :l.face==LABEL?"font-size:"+Math.round(7.4f/k)+"px;letter-spacing:"+String.format(java.util.Locale.ROOT,"%.1f",.5f/k)+"px;":"")
                 +(w>0?"width:"+width+"px;":"")+(l.centered?"text-align:center;":"")
                 +(clip?"padding:2px 0;overflow:hidden;text-overflow:ellipsis;":""));
             shown[j]=true;lefts[j]=left;tops[j]=top;colors[j]=l.color;widths[j]=width;centers[j]=l.centered;clips[j]=clip;changed=true;

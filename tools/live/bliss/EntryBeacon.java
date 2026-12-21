@@ -206,7 +206,8 @@ public final class EntryBeacon {
                 var end=fixed(p,next,orbit.getPosition(next));
                 double speed=4*Math.hypot(Math.hypot(end.x()-start.x(),end.z()-start.z()),end.y()-start.y());
                 int yaw=Math.floorMod(Math.round(net.minecraft.client.Minecraft.getInstance().player.getYRot())+180,360);
-                instruments=String.format(java.util.Locale.ROOT,"H %.1f km   V %.0f m/s   视向 %03d°",(clearance+h)/1000,speed,yaw)
+                instruments=NavText.tr("hud.telemetry",String.format(java.util.Locale.ROOT,"%.1f",(clearance+h)/1000),
+                        String.format(java.util.Locale.ROOT,"%.0f",speed),String.format(java.util.Locale.ROOT,"%03d",yaw))
                     +(near?String.format(java.util.Locale.ROOT,"   T−%.1fs",tick/20.0):"");
             }
             stamp=System.nanoTime();
@@ -294,7 +295,8 @@ public final class EntryBeacon {
         boolean space=DeepSpaceHelper.isDeepSpace();
         boolean active=space && vicinity!=null && estimate!=null && System.nanoTime()-stamp<=300_000_000L;
         if(!active){
-            NavigationPanel.dismiss();
+            // Losing the data to a dimension swap or a stalled orbit stream is a crossing; leaving the vicinity is not.
+            NavigationPanel.dismiss(!space || !DeepSpaceHandler.hasReceivedPosition());
             sighted=0;
             if(space && names)PlanetNames.draw(g,null);
             return;
@@ -303,9 +305,12 @@ public final class EntryBeacon {
         boolean follow=mark!=null && mark.world.equals(f.world);
 
         var font=mc.font;
-        String miss=follow?NavText.tr("hud.miss",NavText.blocks(Math.round(Math.hypot(mark.x-f.x,mark.z-f.z)))):"";
-        String prefix=NavText.tr(assist?"hud.assist":"hud.beacon");
-        if(assist && follow && BeaconCourse.captures(mark.x-f.x,mark.z-f.z))prefix=NavText.tr("hud.capture");
+        double off=follow?Math.hypot(mark.x-f.x,mark.z-f.z):-1;
+        String miss=follow?NavText.tr("hud.miss",NavText.blocks(Math.round(off))):"";
+        boolean capture=assist && follow && BeaconCourse.captures(mark.x-f.x,mark.z-f.z);
+        String prefix=NavText.tr(capture?"hud.capture":assist?"hud.assist":"hud.beacon");
+        // Panel meter: log scale, full at the beacon, half at the assist capture radius, empty at its square.
+        double closeness=follow?1-.5*Math.log1p(off/32)/Math.log1p(BeaconCourse.CAPTURE/32):-1;
         var mode=near?NavigationPanel.Mode.APPROACH:NavigationPanel.Mode.NORMAL;
         String where=state.isEmpty()?"":NavText.tr("state."+state);
         String one=mode.text()+"  "+f.label();
@@ -315,7 +320,7 @@ public final class EntryBeacon {
         String offset=follow?NavText.tr("hud.offset",NavText.signed(mark.x-f.x),NavText.signed(mark.z-f.z)):
                 mark==null?"":NavText.tr("hud.target",NavText.name(mark.world));
         boolean web=NavigationPanel.show(mode,NavText.name(f.world)+" "+SurfaceRegion.label(f.x,f.z),Integer.toString(f.x),Integer.toString(f.z),
-                prefix+"  "+where,destination,offset,instruments);
+                prefix+"  "+where,destination,offset,instruments,mark==null?"":!follow?"far":capture?"capture":"",closeness);
         int w=web?0:Math.max(font.width(one),Math.max(font.width(two),font.width(three)))+14;
         int bottom=23+(two.isEmpty()?0:12)+(follow?12:0);
         int panelX=Math.max(4,g.guiWidth()-w-Math.max(7,g.guiWidth()/50));

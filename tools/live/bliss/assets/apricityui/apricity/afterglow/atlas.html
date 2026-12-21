@@ -67,11 +67,15 @@
     <div id="line63" style="display:none;"></div>
 </body>
 <style>
-/* Structure faces for AtlasType.TECH / LABEL lines. Chains name only the bundled face; AUI appends default per codepoint. */
+/* Text layer only. PlanetAtlas, PlanetNames and EntryBeacon draw every plate, ring, body and marker with GuiGraphics,
+   then AtlasType moves line0..line63 here and paints this page on top. Three type layers, as in the Afterglow design:
+   body (default face) reads, "AG Label" lines are English structure labels and "AG Tech" lines are figures and ids.
+   Java writes each line's position, colour and face inline, a smaller size and tracking for "AG Label" lines, and the
+   body's size from the viewport scale. Chains name only the bundled face; AUI appends default per codepoint. */
 @font-face { font-family:"AG Label"; src:url("archivoexpanded-medium.ttf"); }
 @font-face { font-family:"AG Tech"; src:url("spacegrotesk-medium.ttf"); }
 html,body { margin:0; width:100%; height:100%; pointer-events:none; }
-body { font-family:default; color:#edf0ef; }
+body { font-family:default; color:#fafafa; }
 div { position:fixed; white-space:pre; font-weight:500; pointer-events:none; }
 </style>
 </html>

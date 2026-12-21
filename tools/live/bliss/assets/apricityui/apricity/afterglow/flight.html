@@ -10,15 +10,16 @@
     <div class="stage">
         <div class="rail">
             <div class="tag"><span class="tag-k">NAV</span><span class="tag-n">01</span></div>
-            <span class="crumb">//  DEEP SPACE</span>
+            <span class="crumb">//  <span class="c-space">DEEP SPACE</span><span class="c-sync">TRANSFER</span></span>
             <span class="grow"></span>
             <span class="reg r1"></span><span class="reg r2"></span><span class="reg r3"></span>
         </div>
         <div class="core">
             <div class="plate"></div>
+            <div class="mark"><span class="ghost">NAV</span></div>
             <div class="edge"></div>
             <div class="head">
-                <div class="phase"><span class="pin"></span><span id="mode" class="normal">径向投影</span></div>
+                <div class="phase"><span id="mode" class="normal">径向投影</span><span class="pin"></span></div>
                 <span id="world">主世界</span>
             </div>
             <div class="ruler"></div>
@@ -32,6 +33,7 @@
             <div class="scan"></div>
         </div>
         <div id="lock" class="lock off">
+            <div class="trail"></div>
             <div class="beam"></div>
             <div class="destination">
                 <span class="lk">LOCK</span>
@@ -39,6 +41,12 @@
                 <span id="target"></span>
             </div>
             <div id="delta"></div>
+            <div class="meter"><div id="meter"></div><span class="notch"></span></div>
+        </div>
+        <div class="idle">
+            <span class="ik">NO LOCK</span>
+            <span id="hint">未设置信标</span>
+            <span id="key" class="key">N</span>
         </div>
     </div>
 </div>
@@ -46,9 +54,12 @@
 <style>
     /* AFTERGLOW 设计语言 · 运行界面家族：烟黑底、纸白字、一处信号黄；宽体英文管结构，技术字管数字。
        仅用 ApricityUI 1.3.2 支持的写法。不放 SVG、背景图、backdrop-filter 和无限循环动画：
-       静止的页面能复用离屏绘制缓存，常驻 HUD 不必逐帧重绘。
+       静止的页面能复用离屏绘制缓存，常驻 HUD 不必逐帧重绘。状态动效全部是有限次数，播完即静止。
        AUI 的字体链逐码点回退，并在链尾追加 default，所以字体链只写自定义字体本身：
-       混排行里的中文自动落到默认字体，写 sans-serif 反而会让中文落到 AWT 的逻辑字体。 */
+       混排行里的中文自动落到默认字体，写 sans-serif 反而会让中文落到 AWT 的逻辑字体。
+       令牌（与 Afterglow-Season-UI design/system/afterglow.css 一致）：
+       中性 #fafafa #d9d9d9 #b3b3b3 #8a8a8a #626262 #484848 #383838 #282828 #1f1f1f #141414 ·
+       信号 #fcea00（当前、行动、进度）· 确认 #00d872（辅助范围内）· 数据 #2a84b4（跨维同步）。 */
     @font-face { font-family:"AG Label"; src:url("archivoexpanded-medium.ttf"); }
     @font-face { font-family:"AG Tech"; src:url("spacegrotesk-medium.ttf"); }
 
@@ -56,9 +67,9 @@
     body { font-family:default; color:#fafafa; font-size:8px; }
     .flight { position:fixed; top:14%; right:2%; width:200px; max-width:64%; pointer-events:none; }
     .stage { position:relative; width:100%; }
-    .rail,.head,.phase,.coords,.axis,.destination { display:flex; flex-direction:row; align-items:center; }
+    .rail,.head,.phase,.coords,.axis,.destination,.idle { display:flex; flex-direction:row; align-items:center; }
 
-    /* 顶栏：黄色编号签 + 面包屑 + 注册色条 */
+    /* 顶栏：黄色编号签 + 面包屑 + 注册色条。跨维同步时面包屑换成 TRANSFER。 */
     .rail { height:11px; gap:4px; margin-bottom:2px; }
     .tag { display:flex; flex-direction:row; align-items:center; height:11px; background-color:#fcea00; }
     .tag-k,.tag-n { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#141414; padding:0 3px; }
@@ -66,105 +77,205 @@
     /* 顶栏直接压在场景上，亮面行星前需要一圈暗晕保证可读 */
     .crumb { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#d9d9d9; white-space:pre;
         text-shadow:0 0 2px rgba(0,0,0,0.85); }
+    .c-sync { display:none; color:#8cc8e8; }
+    .sync .c-space { display:none; }
+    .sync .c-sync { display:inline; }
     .grow { flex-grow:1; }
     .reg { width:2px; height:7px; }
     .r1 { background-color:#f62a2a; } .r2 { background-color:#fcea00; } .r3 { background-color:#06a2a2; }
 
-    /* 主体：底板单独成层，入场时横向擦出，文字不被拉伸 */
+    /* 主体：底板单独成层，入场时横向擦出，文字不被拉伸。上亮下暗两段渐变给出体积，
+       零偏移环境阴影把面板从亮面行星上托起来。 */
     .core { position:relative; padding-bottom:1px; }
     .plate { position:absolute; left:0; top:0; right:0; bottom:0;
-        background-image:linear-gradient(to bottom, rgba(31,31,31,0.94), rgba(20,20,20,0.9)); border-bottom:1px solid #383838; }
-    .edge { position:absolute; left:0; top:0; width:100%; height:1px; background-color:#fcea00; }
+        background-image:linear-gradient(to bottom, rgba(48,48,48,0.95) 0px, rgba(30,30,30,0.94) 16px, rgba(21,21,21,0.92) 60%, rgba(14,14,14,0.9) 100%);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,0.07), 0 0 8px rgba(0,0,0,0.35); border-bottom:1px solid #383838; }
+    /* 背景平面：镂空巨字压在读数之下、被底板下缘截断，对比度低于一切内容 */
+    .mark { position:absolute; left:0; top:0; right:0; bottom:1px; overflow:hidden; }
+    .ghost { position:absolute; right:3px; bottom:-9px; font-family:"AG Label"; font-size:30px; line-height:30px; letter-spacing:-1px;
+        color:transparent; -webkit-text-stroke:0.5px rgba(255,255,255,0.07); text-stroke:0.5px rgba(255,255,255,0.07); white-space:nowrap; }
+    /* 信号边：从编号签一侧满色，向右渐隐 */
+    .edge { position:absolute; left:0; top:0; width:100%; height:1px;
+        background-image:linear-gradient(to right, #fcea00 0%, #fcea00 55%, rgba(252,234,0,0.2) 100%); }
     .head { position:relative; justify-content:space-between; padding:5px 7px 4px 6px; gap:6px; }
     .phase { gap:4px; flex-shrink:0; }
-    .pin { width:2px; height:9px; background-color:#fcea00; }
-    #mode { position:relative; overflow:hidden; font-size:8px; font-weight:bold; color:#fafafa; padding:1px 4px; border:1px solid #626262;
-        transition:background-color 200ms ease, color 200ms ease, border-color 200ms ease; }
-    #mode.approach { background-color:#fcea00; color:#141414; border-color:#fcea00; }
+    /* 阶段标签。描边用 inset box-shadow 画：border-color 不在 AUI 的过渡白名单里，box-shadow 在。
+       竖条写在 #mode 之后、用 order 摆到前面，这样阶段类名能用相邻选择器带动它。 */
+    .pin { order:-1; width:2px; height:9px; background-color:#8a8a8a; transition:background-color 200ms ease, height 300ms ease-out; }
+    #mode { position:relative; overflow:hidden; font-size:8px; font-weight:bold; color:#fafafa; padding:1px 4px;
+        background-color:rgba(252,234,0,0); box-shadow:inset 0 0 0 1px #626262;
+        transition:background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
+    #mode.approach { background-color:#fcea00; color:#141414; box-shadow:inset 0 0 0 1px #fcea00; }
+    #mode.approach + .pin { background-color:#fcea00; height:11px; }
+    #mode.sync { background-color:rgba(42,132,180,0.3); color:#fafafa; box-shadow:inset 0 0 0 1px #2a84b4; }
+    #mode.sync + .pin { background-color:#2a84b4; }
     /* 强调色块掠过：转入预计再入时一块纸白扫过阶段标签。伪元素在文本节点之外，Java 写字不会清掉它。 */
     #mode.approach::before { content:""; position:absolute; left:0; top:0; width:100%; height:100%; background-color:#fafafa;
         animation:cover 360ms cubic-bezier(1,0,0.7,1) both; }
+    /* 跨维同步：底边一条数据蓝反复充填三次后停住，不做无限循环 */
+    #mode.sync::before { content:""; position:absolute; left:0; bottom:0; width:100%; height:1px; background-color:#8cc8e8;
+        transform-origin:0% 50%; animation:wipe 600ms ease-in-out 3 both; }
     #world { max-width:112px; color:#b3b3b3; text-align:right; word-break:break-all; }
 
     /* 刻度尺：测绘纹理，一屏只用这一种。三层重复渐变代替 25 个节点：6px 细刻度、30px 中刻度、90px 主刻度，
-       宽 181px 让首尾都落在主刻度上。 */
-    .ruler { position:relative; width:181px; height:4px; margin:0 9px 0 10px; border-bottom:1px solid #383838;
+       宽 181px 让首尾都落在主刻度上；第四层是底线。遮罩让整把尺两端渐隐。 */
+    .ruler { position:relative; overflow:hidden; width:181px; height:5px; margin:0 9px 0 10px;
         background-image:
             repeating-linear-gradient(to right, #8a8a8a 0px, #8a8a8a 1px, transparent 1px, transparent 90px),
             repeating-linear-gradient(to right, #626262 0px, #626262 1px, transparent 1px, transparent 30px),
-            repeating-linear-gradient(to right, #484848 0px, #484848 1px, transparent 1px, transparent 6px);
-        background-size:181px 3px, 181px 2px, 181px 1px;
-        background-position:0px 1px, 0px 2px, 0px 3px;
-        background-repeat:no-repeat; }
+            repeating-linear-gradient(to right, #484848 0px, #484848 1px, transparent 1px, transparent 6px),
+            linear-gradient(to right, #383838, #4a4a4a 50%, #383838);
+        background-size:181px 3px, 181px 2px, 181px 1px, 181px 1px;
+        background-position:0px 1px, 0px 2px, 0px 3px, 0px 4px;
+        background-repeat:no-repeat;
+        mask-image:linear-gradient(to right, rgba(0,0,0,0.15) 0%, #000000 12%, #000000 88%, rgba(0,0,0,0.15) 100%); }
+    .sync .ruler::before { content:""; position:absolute; left:0; top:0; width:36px; height:5px;
+        background-image:linear-gradient(to right, rgba(42,132,180,0), rgba(140,200,232,0.85), rgba(42,132,180,0));
+        animation:survey 800ms linear 3 both; }
 
-    .coords { position:relative; padding:5px 0 4px 0; }
+    .coords { position:relative; padding:5px 0 4px 0; transition:opacity 200ms ease; }
     .axis { width:99px; padding-left:8px; gap:6px; }
-    .split { width:1px; height:12px; background-color:#383838; }
+    .split { width:1px; height:12px; background-image:linear-gradient(to bottom, rgba(72,72,72,0), #4a4a4a 30%, #4a4a4a 70%, rgba(72,72,72,0)); }
     .unit { font-family:"AG Label"; font-size:6px; color:#141414; background-color:#b3b3b3; padding:1px 2px; }
     #x,#z { width:74px; font-family:"AG Tech"; font-size:11px; letter-spacing:0.5px; color:#fafafa; white-space:nowrap; }
     #telemetry { position:relative; font-family:"AG Tech"; font-size:8px; color:#b3b3b3; margin:0 7px; padding:3px 0 4px 0;
-        border-top:1px solid #282828; white-space:pre-wrap; }
+        white-space:pre-wrap; transition:opacity 200ms ease; }
+    #telemetry:empty { display:none; }
+    /* 分隔线两端渐隐，不画满宽的硬线 */
+    #telemetry::before,#delta::before { content:""; position:absolute; left:0; right:0; top:0; height:1px;
+        background-image:linear-gradient(to right, rgba(58,58,58,0), #3a3a3a 16%, #3a3a3a 84%, rgba(58,58,58,0)); }
+    /* 跨维同步：冻结的读数压暗，等新数据到来或面板离场 */
+    .sync .coords,.sync #telemetry { opacity:0.42; }
 
     /* 角括号：信息框只标四角，不围整圈边框 */
-    .brk { position:absolute; width:4px; height:4px; border-color:#8a8a8a; }
+    .brk { position:absolute; width:4px; height:4px; }
     .tl { left:-2px; top:-2px; border-left:1px solid #8a8a8a; border-top:1px solid #8a8a8a; }
     .tr { right:-2px; top:-2px; border-right:1px solid #8a8a8a; border-top:1px solid #8a8a8a; }
     .bl { left:-2px; bottom:-2px; border-left:1px solid #8a8a8a; border-bottom:1px solid #8a8a8a; }
     .br { right:-2px; bottom:-2px; border-right:1px solid #8a8a8a; border-bottom:1px solid #8a8a8a; }
     .scan { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; opacity:0; }
 
-    /* 信标：左缘黄条是唯一的竖向强调 */
-    .lock { position:relative; overflow:hidden; margin-top:3px; padding-left:3px; background-color:rgba(20,20,20,0.9); border-bottom:1px solid #383838; }
-    /* 锁定信标时一块信号黄从左到右掠过整行，掠过后露出读数 */
-    .lock::after { content:""; position:absolute; left:0; top:0; width:100%; height:100%; background-color:#fcea00; opacity:0; }
-    .beam { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; }
+    /* 信标行。左缘竖条是唯一的竖向强调，身后拖一道同色渐变尾迹。
+       lock off 不用 display:none：行高收到 0，锁定与解除都能过渡（入 300ms、出 200ms）。
+       过渡只在行已显示时触发，所以关掉界面 3 秒内恢复时不会重播锁定动效。 */
+    .lock { position:relative; overflow:hidden; max-height:80px; margin-top:3px; padding-left:3px; opacity:1;
+        background-image:linear-gradient(to bottom, rgba(32,32,32,0.93), rgba(16,16,16,0.9));
+        box-shadow:0 0 8px rgba(0,0,0,0.35); border-bottom:1px solid #383838;
+        transition:max-height 300ms cubic-bezier(0.16,1,0.3,1), margin-top 300ms ease-out, opacity 200ms ease, border-bottom-width 300ms ease-out; }
+    .lock.off { display:block; max-height:0px; margin-top:0px; opacity:0; border-bottom-width:0px;
+        transition:max-height 200ms ease-in, margin-top 200ms ease-in, opacity 150ms ease, border-bottom-width 200ms ease-in; }
+    .sync .lock .destination,.sync .lock #delta,.sync .lock .meter { opacity:0.42; transition:opacity 200ms ease; }
+    .trail { position:absolute; left:0; top:0; bottom:0; width:72%; transform-origin:0% 50%;
+        background-image:linear-gradient(to right, rgba(252,234,0,0.2), rgba(252,234,0,0.06) 45%, rgba(252,234,0,0));
+        transition:transform 500ms cubic-bezier(0.16,1,0.3,1) 160ms; }
+    .beam { position:absolute; left:0; top:0; width:2px; height:100%; background-color:#fcea00; transform-origin:50% 0%;
+        transition:transform 300ms ease-out 100ms, background-color 200ms ease; }
+    /* 锁定时一块信号黄从左到右掠过整行，掠过后露出读数 */
+    .lock::after { content:""; position:absolute; left:0; top:0; width:100%; height:100%; background-color:#fcea00;
+        transform:translateX(101%); transition:transform 440ms cubic-bezier(0.65,0,0.35,1) 60ms; }
+    /* 读数在色块盖满整行的那一刻（约 280ms）才换上，由色块尾部揭开 */
+    .lock .destination,.lock #delta,.lock .meter { opacity:1; transition:opacity 1ms steps(1,end) 280ms; }
+    .lock.off .destination,.lock.off #delta,.lock.off .meter { opacity:0; transition:opacity 120ms ease; }
+    .lock.off::after { transform:translateX(-101%); transition:none; }
+    .lock.off .trail { transform:scaleX(0); transition:none; }
+    .lock.off .beam { transform:scaleY(0); transition:none; }
     .destination { padding:4px 7px 3px 5px; justify-content:space-between; gap:4px; flex-wrap:wrap; }
-    .lk { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#141414; background-color:#fcea00; padding:1px 3px; }
+    .lk { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#141414; background-color:#fcea00; padding:1px 3px;
+        transition:background-color 200ms ease; }
     #bearing { flex-grow:1; color:#fafafa; font-weight:bold; font-size:8px; white-space:nowrap; }
     #target { font-family:"AG Tech"; font-size:8px; color:#fafafa; white-space:pre-wrap; }
-    #delta { margin:0 7px 0 5px; padding:3px 0 4px 0; border-top:1px solid #282828; color:#b3b3b3;
+    #delta { position:relative; margin:0 7px 0 5px; padding:3px 0 3px 0; color:#b3b3b3;
         font-family:"AG Tech"; font-size:8px; white-space:pre-wrap; word-break:break-all; }
+    /* 收敛表：预计落点离信标越近越满，对数刻度，正中的刻痕是辅助修正的 2048 格边界。
+       Java 每次只写 #meter 的 width；填充带高光头，数值变化 300ms 追上。 */
+    .meter { position:relative; height:2px; margin:1px 7px 4px 5px; background-color:#282828; }
+    #meter { position:absolute; left:0; top:0; bottom:0; width:0%; transform-origin:0% 50%;
+        background-image:linear-gradient(to right, rgba(252,234,0,0.2), #fcea00);
+        transition:width 300ms ease-out, transform 400ms ease-out 220ms; }
+    #meter::after { content:""; position:absolute; right:-1px; top:-1px; width:2px; height:4px; background-color:#ffffff;
+        box-shadow:0 0 3px rgba(255,246,170,0.9); }
+    .lock.off #meter { transform:scaleX(0); transition:none; }
+    .notch { position:absolute; left:50%; top:-1px; width:1px; height:4px; background-color:#8a8a8a; }
+
+    /* 辅助范围内：确认绿接管竖条、尾迹、签与表，并补一次同色掠过 */
+    .lock.capture .beam,.lock.capture .lk { background-color:#00d872; }
+    .lock.capture .trail { background-image:linear-gradient(to right, rgba(0,216,114,0.22), rgba(0,216,114,0.06) 45%, rgba(0,216,114,0)); }
+    .lock.capture #meter { background-image:linear-gradient(to right, rgba(0,216,114,0.2), #00d872); }
+    .lock.capture::after { background-color:#00d872; }
+    /* 信标在另一颗星球：退回中性灰，收敛表没有意义，隐藏 */
+    .lock.far .beam,.lock.far .lk { background-color:#8a8a8a; }
+    .lock.far .trail { background-image:linear-gradient(to right, rgba(179,179,179,0.12), rgba(179,179,179,0)); }
+    .lock.far::after { background-color:#b3b3b3; }
+    .lock.far .meter { display:none; }
+
+    /* 无信标：说明为什么没有锁定、下一步按什么。键帽是 Java 写入的星图键位，跟随玩家绑定。 */
+    .idle { position:relative; overflow:hidden; gap:4px; max-height:0px; margin-top:0px; padding:0px 7px 0px 8px; opacity:0;
+        background-image:linear-gradient(to right, rgba(24,24,24,0.92), rgba(18,18,18,0.82));
+        box-shadow:0 0 8px rgba(0,0,0,0.3);
+        transition:max-height 200ms ease-in, margin-top 200ms ease-in, padding 200ms ease-in, opacity 150ms ease; }
+    .lock.off + .idle { max-height:32px; margin-top:3px; padding:4px 7px 4px 8px; opacity:1;
+        transition:max-height 300ms cubic-bezier(0.16,1,0.3,1), margin-top 300ms ease-out, padding 300ms ease-out, opacity 200ms ease 80ms; }
+    .ik { flex-shrink:0; font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#d9d9d9; padding:1px 3px; box-shadow:inset 0 0 0 1px #626262; }
+    .key { flex-shrink:0; min-width:5px; height:9px; padding:0 2px; background-color:#fafafa; color:#191919; border-radius:1px;
+        font-family:"AG Tech"; font-size:7px; line-height:9px; text-align:center; white-space:nowrap; }
+    #hint { flex-grow:1; color:#b3b3b3; font-size:8px; }
+    .sync .ik,.sync #hint,.sync .key { opacity:0.42; }
 
     .off { display:none; }
 
-    /* 动效：短、硬、无过冲。入场 ≤ 600ms，错开 40ms；退场 200ms；闪烁点亮只用于入场。
-       小元素用终末地的快速闪动：半周期 25ms、两个周期；大面积用 easeOutExpo。 */
+    /* 动效：短、硬、无过冲。入场三个平面：底板与纹理 → 读数 → 信标行，错开 40ms，1 秒内到位；退场 200ms。
+       闪烁点亮只给坐标一处；小元素用终末地的快速闪动：半周期 25ms、两个周期；大面积用 easeOutExpo。 */
     @keyframes flick { 0% { opacity:0; } 25% { opacity:1; } 50% { opacity:0; } 75% { opacity:1; } 100% { opacity:1; } }
     @keyframes flash { 0% { opacity:0; } 10% { opacity:0.5; } 11% { opacity:0; } 20% { opacity:0.5; } 21% { opacity:0; }
         40% { opacity:0.5; } 41% { opacity:0; } 100% { opacity:1; } }
     @keyframes cover { 0% { opacity:1; transform:translateX(-101%); } 45% { opacity:1; transform:translateX(0%); }
         55% { opacity:1; transform:translateX(0%); } 99% { opacity:1; transform:translateX(101%); } 100% { opacity:0; transform:translateX(101%); } }
+    @keyframes confirm { 0% { opacity:1; transform:translateX(-101%); } 45% { opacity:1; transform:translateX(0%); }
+        55% { opacity:1; transform:translateX(0%); } 99% { opacity:1; transform:translateX(101%); } 100% { opacity:0; transform:translateX(101%); } }
     @keyframes wipe { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     @keyframes wipeY { from { transform:scaleY(0); } to { transform:scaleY(1); } }
     @keyframes left { from { opacity:0; transform:translateX(-6px); } to { opacity:1; transform:translateX(0px); } }
     @keyframes right { from { opacity:0; transform:translateX(6px); } to { opacity:1; transform:translateX(0px); } }
+    @keyframes drift { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:translateX(0px); } }
     @keyframes rise { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0px); } }
     @keyframes brk { from { opacity:0; transform:scale(2.2); } to { opacity:1; transform:scale(1); } }
     @keyframes sweep { 0% { opacity:0; transform:translateX(0px); } 6% { opacity:0.9; transform:translateX(4px); }
         85% { opacity:0.6; transform:translateX(196px); }
         100% { opacity:0; transform:translateX(198px); } }
+    @keyframes survey { from { transform:translateX(-36px); } to { transform:translateX(181px); } }
     @keyframes depart { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(8px); } }
     @keyframes fold { from { transform:scaleX(1); } to { transform:scaleX(0); } }
 
+    /* 平面一：编号签、底板、巨字、信号边、刻度尺 */
     .open .tag { animation:flick 100ms steps(1,end) 0ms both; }
+    .open .plate { animation:wipe 500ms cubic-bezier(0.16,1,0.3,1) 40ms both; transform-origin:100% 50%; }
+    .open .ghost { animation:drift 600ms cubic-bezier(0.16,1,0.3,1) 40ms both; }
     .open .crumb { animation:left 300ms ease-out 80ms both; }
     .open .reg { animation:wipeY 200ms ease-out 120ms both; transform-origin:50% 100%; }
-    .open .plate { animation:wipe 400ms cubic-bezier(0.19,1,0.22,1) 40ms both; transform-origin:100% 50%; }
     .open .edge { animation:wipe 400ms ease-out 120ms both; transform-origin:0% 50%; }
-    .open .head { animation:right 300ms ease-out 160ms both; }
-    .open .pin { animation:flick 100ms steps(1,end) 200ms both; }
     .open .ruler { animation:wipe 400ms ease-out 200ms both; transform-origin:0% 50%; }
+    /* 平面二：阶段、坐标、遥测 */
+    .open .head { animation:right 300ms ease-out 160ms both; }
+    .open .scan { animation:sweep 520ms cubic-bezier(0.16,1,0.3,1) 160ms both; }
+    .open .pin { animation:flick 100ms steps(1,end) 200ms both; }
     .open .unit { animation:flick 100ms steps(1,end) 240ms both; }
     .open .coords { animation:flash 360ms linear 240ms both; }
+    .open .brk { animation:brk 300ms cubic-bezier(0.16,1,0.3,1) 280ms both; }
     .open #telemetry { animation:rise 300ms ease-out 320ms both; }
-    .open .brk { animation:brk 300ms cubic-bezier(0.19,1,0.22,1) 280ms both; }
-    .open .scan { animation:sweep 520ms cubic-bezier(0.19,1,0.22,1) 160ms both; }
-    .open .lock { animation:right 300ms cubic-bezier(0.19,1,0.22,1) 360ms both; }
-    .open .lock::after { animation:cover 400ms cubic-bezier(1,0,0.7,1) 380ms both; }
-    .open .beam { animation:wipeY 300ms ease-out 400ms both; transform-origin:50% 0%; }
-    .open .destination { animation:left 300ms ease-out 440ms both; }
-    .open .lk,.open #bearing { animation:flick 100ms steps(1,end) 480ms both; }
-    .open #delta { animation:flash 360ms linear 480ms both; }
+    /* 平面三：信标行或无信标说明。这几条用 backwards：播完即交还给上面的锁定过渡，
+       否则停在终帧的动画会一直压住 transform 与 opacity，飞行中再锁定就看不到掠过。 */
+    .open .lock,.open .idle { animation:right 300ms cubic-bezier(0.16,1,0.3,1) 360ms backwards; }
+    .open .lock::after { animation:cover 420ms cubic-bezier(1,0,0.7,1) 380ms backwards; }
+    .open .beam { animation:wipeY 300ms ease-out 400ms backwards; }
+    .open .trail { animation:wipe 500ms cubic-bezier(0.16,1,0.3,1) 420ms backwards; }
+    .open .destination { animation:left 300ms ease-out 440ms backwards; }
+    .open .lk,.open #bearing,.open .key { animation:flick 100ms steps(1,end) 480ms backwards; }
+    .open #hint { animation:left 300ms ease-out 440ms backwards; }
+    .open #delta { animation:rise 300ms ease-out 520ms backwards; }
+    .open #meter { animation:wipe 400ms ease-out 560ms backwards; }
+    /* 进入辅助范围补一次确认绿掠过。另起关键帧名：同名动画在类名变化时不会重播。 */
+    .flight .lock.capture::after { animation:confirm 420ms cubic-bezier(1,0,0.7,1) both; }
+    .open .lock.capture::after { animation-delay:380ms; }
 
     .flight.leaving { animation:depart 200ms ease-in forwards; }
     .leaving .edge { animation:fold 200ms ease-in forwards; transform-origin:100% 50%; }

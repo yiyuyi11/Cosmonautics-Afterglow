@@ -1,0 +1,11 @@
+{
+"page": "../bliss/assets/apricityui/apricity/afterglow/atlas.html",
+"bg": "#09090a",
+"scale": 1,
+"steps": [
+[
+"js",
+"var s=doc.createElement('script');s.onload=function(){doc.defaultView.AtlasMock.load(doc,{\"scene\": \"radar\", \"index\": 4, \"hover\": 2, \"hot\": true})};s.src='../../../../../preview/atlas-mock.js';doc.head.appendChild(s);"
+]
+]
+}

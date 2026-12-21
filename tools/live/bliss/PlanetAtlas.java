@@ -23,6 +23,8 @@ public final class PlanetAtlas extends Screen {
     private static boolean requested;
     @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){e.register(MAP);}
     static void request(){requested=true;}
+    /** The atlas key as HUD hints name it, or the command when the key is unbound. */
+    static String keyName(){return MAP.isUnbound()?"/agmark map":MAP.getTranslatedKeyMessage().getString();}
     static void pollMap(){
         var mc=Minecraft.getInstance();
         while(MAP.consumeClick())requested=true;
@@ -151,6 +153,26 @@ public final class PlanetAtlas extends Screen {
         double rr=(r+.5)*(r+.5);
         for(int dy=-r;dy<=r;dy++){int hw=(int)sqrt(rr-dy*dy);g.fill(x-hw,y+dy,x+hw+1,y+dy+1,c);}
     }
+    private static int dim(int c,double k){
+        return 0xff000000|(int)(((c>>16)&255)*k)<<16|(int)(((c>>8)&255)*k)<<8|(int)((c&255)*k);
+    }
+    /** A disc lit from direction (lx,ly): the hemisphere facing away from the star takes a darker shade. */
+    private void body(GuiGraphics g,int x,int y,int r,int c,double lx,double ly){
+        dot(g,x,y,r,c);
+        double l=hypot(lx,ly);
+        if(r<2 || l<1)return;
+        lx/=l;ly/=l;
+        int shade=dim(c,.5);
+        double rr=(r+.5)*(r+.5);
+        for(int dy=-r;dy<=r;dy++){
+            int hw=(int)sqrt(rr-dy*dy),a=-hw,b=hw;
+            double edge=-dy*ly/lx;
+            if(abs(lx)<1e-3){if(dy*ly>=0)continue;}
+            else if(lx>0)b=min(hw,(int)ceil(edge)-1);
+            else a=max(-hw,(int)floor(edge)+1);
+            if(b>=a)g.fill(x+a,y+dy,x+b+1,y+dy+1,shade);
+        }
+    }
     private void outline(GuiGraphics g,int x0,int y0,int x1,int y1,int c){
         g.fill(x0,y0,x1,y0+1,c);g.fill(x0,y1-1,x1,y1,c);g.fill(x0,y0+1,x0+1,y1-1,c);g.fill(x1-1,y0+1,x1,y1-1,c);
     }
@@ -245,19 +267,25 @@ public final class PlanetAtlas extends Screen {
         if(dossier)details(g,n);else radar(g,n,mx,my);
         boolean enabled=!dossier||(trade?market!=null:n.land());
         boolean hot=mx>=left && mx<right && my>=bottom-22 && my<bottom;
+        if(hot && !wasHot)hotAt=System.nanoTime();
+        wasHot=hot;
         double reveal=expo((t-120)/400);
-        launch(g,enabled,hot,reveal,t);
-        if(reveal>.55)text(g,trade?(market==null?"市场未连接":"查看挂单    /    ENTER"):NavText.tr(!dossier?"atlas.open_file":enabled?"atlas.set_beacon":"atlas.no_entry"),left+9,bottom-15,
-            enabled?INK:GRAY,right-left-58,LABEL);
+        launch(g,enabled,hot,reveal);
+        // The action reads in bold body type; English structure labels elsewhere stay small.
+        if(reveal>.55)AtlasType.add(trade?(market==null?"市场未连接":"查看挂单    /    ENTER"):NavText.tr(!dossier?"atlas.open_file":enabled?"atlas.set_beacon":"atlas.no_entry"),left+9,bottom-17,
+            enabled?INK:GRAY,right-left-58,AtlasType.BODY,10);
         String key=MAP.getTranslatedKeyMessage().getString();
         text(g,trade?"↑ ↓   选择资源      /      TAB   星球资料      /      ← →   切换天体":dossier&&!goods(n).isEmpty()?"TAB   资源行情      /      ← →   切换天体      /      ESC   星图":NavText.tr(dossier?"atlas.footer_file":"atlas.footer_map",key),16,height-17,GRAY,width-100);
         text(g,String.format(Locale.ROOT,"BODIES  %02d",nodes.size()),right-58,height-17,SOFT,58,TECH);
         AtlasType.paint(g);if(change!=0 && elapsed(change)<SWEEP)matrix(g);
     }
-    /** Primary action: signal block with a cut corner, hatching and an arrow. Hover inverts to paper; the hatching drifts. */
-    private void launch(GuiGraphics g,boolean enabled,boolean hot,double reveal,double t){
+    private long hotAt;
+    private boolean wasHot;
+    /** Primary action: signal block with a cut corner, hatching and an arrow. Hover brightens the block, nudges the
+     * arrow and sends one slanted paper sheen across, as the Afterglow launch block does. */
+    private void launch(GuiGraphics g,boolean enabled,boolean hot,double reveal){
         int x0=left,y0=bottom-22,x1=right,y1=bottom,cut=6;
-        int fill=enabled?(hot?WHITE:GOLD):RAISED;
+        int fill=enabled?(hot?0xfffff35c:GOLD):RAISED;
         int edge=x0+(int)ceil((x1-x0)*reveal);
         for(int y=y0;y<y1;y++){
             int end=min(edge,x1-max(0,y-(y1-cut)));
@@ -265,12 +293,20 @@ public final class PlanetAtlas extends Screen {
         }
         if(!enabled){outline(g,x0,y0,x1,y1,LINE);return;}
         if(reveal<1)return;
-        int hatch=x1-44,shade=hot?0xffd9d9d9:0xffd6c600,drift=hot?(int)(t/60)%6:0;
+        int hatch=x1-44;
         for(int y=y0+3;y<y1-3;y++){
             int end=x1-24;
-            for(int s=hatch-Math.floorMod(y+drift,6);s<end;s+=6)if(s+2>hatch)g.fill(max(s,hatch),y,min(s+2,end),y+1,shade);
+            for(int s=hatch-Math.floorMod(y,6);s<end;s+=6)if(s+2>hatch)g.fill(max(s,hatch),y,min(s+2,end),y+1,0xffd6c600);
         }
-        int cy=(y0+y1)/2,ax=x1-10;
+        double sheen=elapsed(hotAt)/320;
+        if(hot && sheen<1){
+            int front=x0+(int)((x1-x0+30)*sheen*sheen*(3-2*sheen));
+            for(int y=y0;y<y1;y++){
+                int b=front-(y-y0)/2,end=x1-max(0,y-(y1-cut));
+                if(b>x0 && b-14<end)g.fill(max(x0,b-14),y,min(b,end),y+1,0x73ffffff);
+            }
+        }
+        int cy=(y0+y1)/2,ax=x1-10+(hot?3:0);
         g.fill(ax-9,cy,ax,cy+1,INK);
         for(int i=1;i<=3;i++){g.fill(ax-1-i,cy-i,ax-i,cy-i+1,INK);g.fill(ax-1-i,cy+i,ax-i,cy+i+1,INK);}
     }
@@ -285,8 +321,13 @@ public final class PlanetAtlas extends Screen {
         g.fill(18,cy,left-10,cy+1,0xff262626);
         g.fill(cx,top+16,cx+1,bottom-12,0xff262626);
         int sx=cx,sy=cy;
-        // Background plane: the selected body's frame id as hollow display type.
-        AtlasType.ghost(n.body.frame().getName().toUpperCase(Locale.ROOT),14,bottom-70,0xff2c2f33,44,left-30);
+        // Background plane: the selected body's frame id as hollow display type. It drifts in on every pick.
+        AtlasType.ghost(n.body.frame().getName().toUpperCase(Locale.ROOT),14-(int)round(24*(1-expo(elapsed(picked)/600))),bottom-70,0xff2c2f33,44,left-30);
+        // Legend: the same pips mark enterable bodies at the stalk feet and in the list.
+        String entry=NavText.tr("atlas.legend_entry"),watch=NavText.tr("atlas.legend_observe");
+        int wide=font.width(entry),key=left-32-wide-font.width(watch),key2=key+wide+14;
+        g.fill(key,top+5,key+3,top+8,MINT);text(g,entry,key+6,top+2,SOFT);
+        g.fill(key2,top+5,key2+3,top+8,GRAY);text(g,watch,key2+6,top+2,GRAY);
         drawRings(g,cx,cy,r,tilt,spread?-1.2+index*2.4:n.phase);
         if(bodyX.length!=nodes.size()){bodyX=new int[nodes.size()];bodyY=new int[nodes.size()];}
         for(int i=0;i<nodes.size();i++){
@@ -297,16 +338,27 @@ public final class PlanetAtlas extends Screen {
             int x=cx+(int)(radius*cos(theta)),base=cy+(int)(radius*tilt*sin(theta));
             int y=max(top+27,base-(int)(lift*(i==index?20:7)));
             g.fill(x,y,x+1,base+1,i==index?GOLD:GRAY);
-            dot(g,x,base,1,GRAY);
+            dot(g,x,base,1,a.land()?MINT:GRAY);
             if(abs(mx-x)<9 && abs(my-y)<9)hover=i;
-            int size=a.body.extras().star()?6:3;
-            dot(g,x,y,size+2,0x30000000|(a.color&0xffffff));
-            dot(g,x,y,size,a.color);
+            int size=a.body.extras().star()?6:i==index?4:3;
+            if(a.body.extras().star()){
+                // The star burns: three translucent halos around a hot core.
+                dot(g,x,y,size+5,0x14000000|(a.color&0xffffff));
+                dot(g,x,y,size+3,0x26000000|(a.color&0xffffff));
+                dot(g,x,y,size+1,0x50000000|(a.color&0xffffff));
+                dot(g,x,y,size,a.color);
+                dot(g,x,y,size-3,0xfffff4dc);
+            }else{
+                // Planets are lit from the star at the chart centre.
+                dot(g,x,y,size+2,0x30000000|(a.color&0xffffff));
+                body(g,x,y,size,a.color,cx-x,cy-y);
+            }
             if(i==index){sx=x;sy=y;}
             bodyX[i]=x;bodyY[i]=base;
         }
         // Orbit numbers ride the horizontal axis at each ring's right end. They flick on once the chart has
-        // settled and give way to any body sitting on that spot.
+        // settled and give way to any body sitting on that spot and to the selection's name tag.
+        int tag=max(18,min(sx+12,left-85));
         int span=nodes.size()>1?(int)(r*.79/(nodes.size()-1)):0;
         double settle=elapsed(opened)-OPEN;
         if(span>=14 && settle>=0 && (settle>=100 || ((int)(settle/25)&1)==1))
@@ -314,12 +366,13 @@ public final class PlanetAtlas extends Screen {
                 if(nodes.get(i).distance==0)continue;
                 int x=cx+(int)(r*(0.21+0.79*i/max(1.,nodes.size()-1)));
                 for(int b=0;b<nodes.size();b++)if(abs(bodyX[b]-x-7)<10 && abs(bodyY[b]-cy-7)<10)continue outer;
+                if(x+14>tag && x<tag+74 && cy+12>sy-19 && cy+3<sy+7)continue;
                 text(g,String.format(Locale.ROOT,"%02d",i+1),x+2,cy+3,i==index?SOFT:0xff5a5d61,0,TECH);
             }
         // Selection locks on: the brackets close in and the name tag wipes out of the target.
-        double pick=out(elapsed(picked)/200);
+        double since=elapsed(picked),pick=out(since/200);
         int d=9+(int)round(8*(1-pick));
-        int tag=max(18,min(sx+12,left-85)),reach=tag+(int)ceil(72*pick);
+        int reach=tag+(int)ceil(72*pick);
         g.fill(tag,sy-19,reach,sy-5,GOLD);
         // Readout under the tag: the body's radius, the one figure every body has.
         g.fill(tag,sy-5,reach,sy+7,0xe6141414);
@@ -327,9 +380,16 @@ public final class PlanetAtlas extends Screen {
             text(g,name(n),tag+5,sy-16,INK,62);
             text(g,"R  "+NavText.km(n.body.radius()),tag+5,sy-3,SOFT,62,TECH);
         }
-        for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2){
+        // Once closed, the brackets confirm the lock with one quick flick, then reticle ticks draw in toward the body.
+        if(since<200 || since>=300 || ((int)((since-200)/25)&1)==1)for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2){
             g.fill(sx+k*d,sy+j*d,sx+k*d+1,sy+j*(d-4),GOLD);
             g.fill(sx+k*d,sy+j*d,sx+k*(d-4),sy+j*d+1,GOLD);
+        }
+        int tick=(int)ceil((d-6)*out((since-200)/120));
+        if(tick>0){
+            g.fill(sx-d,sy,sx-d+tick,sy+1,0xccfcea00);
+            g.fill(sx+d+1-tick,sy,sx+d+1,sy+1,0xccfcea00);
+            g.fill(sx,sy-d,sx+1,sy-d+tick,0xccfcea00);
         }
         // One ping per selection: a square pulse leaves the brackets and fades within 300 ms.
         double ping=elapsed(picked)/300;
@@ -428,21 +488,37 @@ public final class PlanetAtlas extends Screen {
             var pen=pen();
             try{
                 double s=size*.5;
+                // Orbits fade toward the far side of the tilted plane: the texture's top becomes the back of the chart.
+                // The selected orbit is the signal track over a soft glow.
                 for(int i=0;i<nodes.size();i++){
                     if(nodes.get(i).distance==0)continue;
                     double radius=s*ORBIT*(.21+.79*i/max(1.,nodes.size()-1));
-                    pen.setStroke(new java.awt.BasicStroke(i==index?1.65f:1.1f));
-                    pen.setColor(new java.awt.Color(i==index?0xffc2b652:0x9a626a70,true));
-                    pen.draw(new java.awt.geom.Ellipse2D.Double(-radius,-radius,2*radius,2*radius));
+                    var orbit=new java.awt.geom.Ellipse2D.Double(-radius,-radius,2*radius,2*radius);
+                    float back=(float)-radius,front=(float)radius;
+                    if(i==index){
+                        pen.setStroke(new java.awt.BasicStroke(5f));
+                        pen.setPaint(new java.awt.GradientPaint(0,back,new java.awt.Color(0x00fcea00,true),0,front,new java.awt.Color(0x30fcea00,true)));
+                        pen.draw(orbit);
+                        pen.setStroke(new java.awt.BasicStroke(1.65f));
+                        pen.setPaint(new java.awt.GradientPaint(0,back,new java.awt.Color(0x60fcea00,true),0,front,new java.awt.Color(0xf0fcea00,true)));
+                    }else{
+                        pen.setStroke(new java.awt.BasicStroke(1.1f));
+                        pen.setPaint(new java.awt.GradientPaint(0,back,new java.awt.Color(0x38626262,true),0,front,new java.awt.Color(0xa08a8a8a,true)));
+                    }
+                    pen.draw(orbit);
                 }
                 // Measured bezel: 2° ticks, longer every 10° and 30°, and a signal arc at the selected bearing.
                 pen.setStroke(new java.awt.BasicStroke(1.2f));
                 ticks(pen,s,180,15,5,.915,.94,.955,.975);
                 pen.setColor(new java.awt.Color(0x70484848,true));
                 pen.draw(new java.awt.geom.Ellipse2D.Double(-s*.99,-s*.99,s*1.98,s*1.98));
+                // Bearing mark: a solid signal arc with fading shoulders.
                 pen.setStroke(new java.awt.BasicStroke(3f,java.awt.BasicStroke.CAP_BUTT,java.awt.BasicStroke.JOIN_MITER));
-                pen.setColor(new java.awt.Color(GOLD,true));
-                pen.draw(new java.awt.geom.Arc2D.Double(-s*.99,-s*.99,s*1.98,s*1.98,-toDegrees(mark)-12,24,java.awt.geom.Arc2D.OPEN));
+                double at=-toDegrees(mark);
+                for(int k=0;k<3;k++){
+                    pen.setColor(new java.awt.Color(k==1?GOLD:0x5afcea00,true));
+                    pen.draw(new java.awt.geom.Arc2D.Double(-s*.99,-s*.99,s*1.98,s*1.98,at+(k==0?-16:k==1?-8:8),k==1?16:8,java.awt.geom.Arc2D.OPEN));
+                }
             }finally{pen.dispose();}
             upload();
         }
