@@ -346,12 +346,12 @@ public final class EntryBeacon {
         boolean below=y<31;
         int top=below?y+5:y-18,lead=(int)Math.ceil(14*Math.min(1,Math.max(0,(t-120)/160)));
         if(lead>0){
-            g.fill(x-1,below?top:top+14-lead,x+2,below?top+lead:top+14,0xc0111316);
+            g.fill(x-1,below?top:top+14-lead,x+2,below?top+lead:top+14,0xc0141414);
             g.fill(x,below?top:top+14-lead,x+1,below?top+lead:top+14,SIGNAL);
         }
         for(int i=-outer;i<=outer;i++){
             int a=outer-Math.abs(i);
-            g.fill(x-a-1,y+i,x+a+2,y+i+1,0xd0111316);
+            g.fill(x-a-1,y+i,x+a+2,y+i+1,0xd0141414);
         }
         for(int i=-inner;i<=inner;i++){
             int a=inner-Math.abs(i);

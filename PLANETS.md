@@ -1,4 +1,4 @@
-# 余晖星海 · 铜锈庭与朱砂
+# 余晖星海 · 铜绿星与朱砂星
 
 ## 深空信标与地表细节 · 客户端补丁 0.2.16
 
@@ -32,7 +32,7 @@
 
 ### 材质层级
 
-主世界山脊、铜锈星浅滩、朱砂星裂谷、暮林星林冠各使用一张周期性地表材质，RGB 保存区域高程、细节与坡向。保留原行星外观图及云层，按视线与地表交点的距离、屏幕像素覆盖率混合细节。以行星半径 R 为单位，区域细节在 0.22R 至 0.035R 逐渐显现，精细纹理在 0.04R 至 0.005R 逐渐显现。斜看地平线时会提早减弱高频细节。星球本体仍使用解析球面或方形表面，不切换实体网格。
+主世界山脊、铜绿星浅滩、朱砂星裂谷、暮林星林冠各使用一张周期性地表材质，RGB 保存区域高程、细节与坡向。保留原行星外观图及云层，按视线与地表交点的距离、屏幕像素覆盖率混合细节。以行星半径 R 为单位，区域细节在 0.22R 至 0.035R 逐渐显现，精细纹理在 0.04R 至 0.005R 逐渐显现。斜看地平线时会提早减弱高频细节。星球本体仍使用解析球面或方形表面，不切换实体网格。
 
 资源包可以覆盖 `assets/afterglow_bliss/textures/surface/` 下的 `terra.png`、`verdigris.png`、`cinnabar.png`、`gloam.png`，建议保留双线性过滤和重复采样。自定义星球按 `relief` 选择材质，`atlas` 保留自定义原图。Voxy 范围之外的过渡地表是视觉补全，不能用纹理辨认真实基地，定位请看信标。
 
@@ -40,7 +40,7 @@
 
 测试组合为 Minecraft Java 1.21.1、NeoForge 21.1.268、Create 6.0.10、Create Aeronautics 1.3.2、Cosmonautics 26.12.310 和 Sable 2.0.6。按项目安装说明备齐前置与 Afterglow，在新世界创建页启用示例数据包，保留普通世界类型和结构生成。出生点仍在主世界。建议测试种子 `656`。
 
-| 天体 | 铜锈庭 · Verdigris | 朱砂 · Cinnabar |
+| 天体 | 铜绿星 · Verdigris | 朱砂星 · Cinnabar |
 | --- | --- | --- |
 | 维度 | `afterglow:verdigris` | `afterglow:cinnabar` |
 | 群系 | `afterglow:verdigris_ridges` | `afterglow:cinnabar_caldera` |
@@ -52,7 +52,7 @@
 | 主要地貌 | 白冠、铜绿山脊、发光晶簇与铜脉 | 赭红台地、环形陡壁、黑石与琥珀晶柱 |
 | 地表目标 | [子午观星台与司辰者](STRUCTURE.md) | 低重力飞行、金脉和母星近景 |
 
-两颗天体均可降落和返航，可用床。地表没有常规生物刷怪表，也没有稳定的木材、食物或推进剂来源。生存模式请带齐补给，保留返航燃料。在深空和高层大气保持供氧。朱砂适合先找一片平坦台地试降，铜锈庭适合沿山脊追踪发光晶簇和观星台。
+两颗天体均可降落和返航，可用床。地表没有常规生物刷怪表，也没有稳定的木材、食物或推进剂来源。生存模式请带齐补给，保留返航燃料。在深空和高层大气保持供氧。朱砂星适合先找一片平坦台地试降，铜绿星适合沿山脊追踪发光晶簇和观星台。
 
 ## 行星云海
 
@@ -61,9 +61,9 @@
 | 行星与默认文件 | 云层参考 Y | 过渡区间 Y | 云量参数 | 风速参数 | 风格 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | [主世界](src/main/resources/data/minecraft/afterglow/cloud_seas/overworld.json) | 430 | 1400–2600 | 0.62 | 3.4 | 冷白云顶、蓝灰阴影 |
-| [铜锈庭](src/main/resources/data/afterglow/afterglow/cloud_seas/verdigris.json) | 350 | 940–1620 | 0.68 | 4.3 | 青绿、偏密 |
+| [铜绿星](src/main/resources/data/afterglow/afterglow/cloud_seas/verdigris.json) | 350 | 940–1620 | 0.68 | 4.3 | 青绿、偏密 |
 | [暮林星](src/main/resources/data/twilightforest/afterglow/cloud_seas/twilight_forest.json) | 265 | 910–1660 | 0.58 | 1.8 | 淡紫、缓慢飘移 |
-| [朱砂](src/main/resources/data/afterglow/afterglow/cloud_seas/cinnabar.json) | — | — | 0 | — | 默认无云 |
+| [朱砂星](src/main/resources/data/afterglow/afterglow/cloud_seas/cinnabar.json) | — | — | 0 | — | 默认无云 |
 | [月球](src/main/resources/data/rocketnautics/afterglow/cloud_seas/moon.json) | — | — | 0 | — | 默认无云 |
 
 ### 单独修改一颗星球
@@ -93,7 +93,7 @@
 
 ## 快速看景
 
-以下命令由有权限的玩家在测试存档中逐条执行。先进入创造模式，开启飞行。从地表上空预览时可以直接切换两颗天体。最后一条命令在铜锈庭搜索自然生成的观星台。
+以下命令由有权限的玩家在测试存档中逐条执行。先进入创造模式，开启飞行。从地表上空预览时可以直接切换两颗天体。最后一条命令在铜绿星搜索自然生成的观星台。
 
 ```mcfunction
 /gamemode creative
@@ -102,7 +102,7 @@
 /execute in afterglow:verdigris run locate structure afterglow:meridian_observatory
 ```
 
-深空取景可以分别测试下列命令。Cosmonautics 的 `/rn orbit` 创建临时深空实例和玻璃平台，只移动玩家。请先离开驾驶席。参数按星心距离计算，单位为米。第一条使用 2.8 倍铜锈庭半径，位于星环外沿和朱砂引力区之间。第二条位于朱砂引力区内。
+深空取景可以分别测试下列命令。Cosmonautics 的 `/rn orbit` 创建临时深空实例和玻璃平台，只移动玩家。请先离开驾驶席。参数按星心距离计算，单位为米。第一条使用 2.8 倍铜绿星半径，位于星环外沿和朱砂星引力区之间。第二条位于朱砂星引力区内。
 
 ```mcfunction
 /rn orbit verdigris 2352000
@@ -116,21 +116,21 @@
 示例以 [example/data/afterglow](example/data/afterglow) 为根。以下以新增一颗名叫 `ember` 的卫星为例。保留自有命名空间，打包时让 `pack.mcmeta` 与 `data/` 直接位于 ZIP 根目录。测试代码留在工程内。
 
 1. 复制 [universe_planets/cinnabar.json](example/data/afterglow/universe_planets/cinnabar.json) 为 `universe_planets/ember.json`，将 `name` 设为全星系唯一的 `ember`，`parent` 仍可填 `verdigris`。上游通过 `UniverseLoader` 扫描全部命名空间的 `universe_planets`，按 `name` 合并，再沿依赖树构造轨道。单独修改文件名无法增加天体。无需替换 `sol` 或新建世界预设。
-2. 设置独立轨道。沿用朱砂质量和轨道轴时，可将 `position.position.z` 改成 `-6000000`，避开朱砂的 3,150,000 米轨道。用圆轨道时确保轨道轴和初始位置正交。设 `dimension_data.linked_dimension` 为 `afterglow:ember`，保留 `allowed_transfer` 为 `all` 和光源 `sol`。
+2. 设置独立轨道。沿用朱砂星质量和轨道轴时，可将 `position.position.z` 改成 `-6000000`，避开朱砂星的 3,150,000 米轨道。用圆轨道时确保轨道轴和初始位置正交。设 `dimension_data.linked_dimension` 为 `afterglow:ember`，保留 `allowed_transfer` 为 `all` 和光源 `sol`。
 3. 复制 [dimension/cinnabar.json](example/data/afterglow/dimension/cinnabar.json)、[dimension_type/cinnabar.json](example/data/afterglow/dimension_type/cinnabar.json) 和 [dimension_physics/cinnabar.json](example/data/afterglow/dimension_physics/cinnabar.json)。文件名统一改成 `ember.json`。修改维度的 `type` 和物理文件的 `dimension` 为 `afterglow:ember`。Sable 的 `base_gravity` 取 `[0, -g, 0]`，让 `g` 与星球的 `acceleration_at_surface` 对齐。气压和实体阻力分别由 `pressure_function`、`entity_drag_multiplier` 控制。上游按当前高度向上查第一个大气分界点，表中键是该气层上界。调整气层时检查最高山顶、返航与再入高度的供氧。
-4. 先沿用朱砂群系与地形也能单独着陆。制作独有地貌时，复制 `worldgen/biome`、`noise_settings` 和 `density_function` 中相应文件，依次改写维度中的 `generator.biome_source.biome`、`generator.settings`，再改写噪声路由中两个密度引用。检查群系与结构、放置特征的关联。沿用铜锈庭群系时，原有观星台也会参与生成。
-5. 可以沿用示例提供的纹理。自定义外观时将 PNG 放进客户端资源包的 `assets/afterglow/textures/planet/ember.png`，同时修改天体的 `planet_texture.texture`。可按[铜锈庭的天空配置](src/main/resources/assets/afterglow/afterglow_sky/verdigris.json) 新建 `assets/afterglow/afterglow_sky/ember.json` 并填写同一路径。铜锈庭的星环为客户端绘制，倾角 26°，内外半径分别为星体半径的 1.38 和 2.32 倍，无实体碰撞。
+4. 先沿用朱砂星群系与地形也能单独着陆。制作独有地貌时，复制 `worldgen/biome`、`noise_settings` 和 `density_function` 中相应文件，依次改写维度中的 `generator.biome_source.biome`、`generator.settings`，再改写噪声路由中两个密度引用。检查群系与结构、放置特征的关联。沿用铜绿星群系时，原有观星台也会参与生成。
+5. 可以沿用示例提供的纹理。自定义外观时将 PNG 放进客户端资源包的 `assets/afterglow/textures/planet/ember.png`，同时修改天体的 `planet_texture.texture`。可按[铜绿星的天空配置](src/main/resources/assets/afterglow/afterglow_sky/verdigris.json) 新建 `assets/afterglow/afterglow_sky/ember.json` 并填写同一路径。铜绿星的星环为客户端绘制，倾角 26°，内外半径分别为星体半径的 1.38 和 2.32 倍，无实体碰撞。
 6. 新增维度、改动世界生成后，创建新测试存档进行验证。单次 `/reload` 无法注册全部世界生成内容，已有区块也不会随参数变化重新生成。请避免在有船只或玩家驻留的存档中重命名、删除天体或移动轨道。
 
 ### 地形参数
 
-- 铜锈庭的 [verdigris_height](example/data/afterglow/worldgen/density_function/verdigris_height.json) 以 Y=88 为基面，`basin` 决定起伏，`spine` 接近零的狭窄区域抬升形成白色脊线。将山脊系数 `1.28` 改为 `0.90`，峰值附加高度会从约 128 格变成 90 格。增大 `-3.3` 的绝对值会让山脊变窄。地表材质顺序见 [surface_rule](example/data/afterglow/worldgen/noise_settings/verdigris.json)。
-- 朱砂的 [cinnabar_height](example/data/afterglow/worldgen/density_function/cinnabar_height.json) 将 `wells` 噪声映射成高台、陡壁和盆地。在 Y=78 的基面上，样条值每增加 0.1，目标高度增加约 10 格。区间 0.33 至 0.42 是高地边缘，0.51 至 0.57 向内快速下凹。
-- 晶柱由 `configured_feature` 逐层构造，通过 `placed_feature` 控制出现频率。铜锈庭的 `tidelight` 在海晶石柱上安置海晶灯和紫水晶簇，朱砂的 `amber_lance` 用黑石、赭黄蛙明灯与橙色玻璃。改变地表材质时同步检查晶簇群的基底白名单。
+- 铜绿星的 [verdigris_height](example/data/afterglow/worldgen/density_function/verdigris_height.json) 以 Y=88 为基面，`basin` 决定起伏，`spine` 接近零的狭窄区域抬升形成白色脊线。将山脊系数 `1.28` 改为 `0.90`，峰值附加高度会从约 128 格变成 90 格。增大 `-3.3` 的绝对值会让山脊变窄。地表材质顺序见 [surface_rule](example/data/afterglow/worldgen/noise_settings/verdigris.json)。
+- 朱砂星的 [cinnabar_height](example/data/afterglow/worldgen/density_function/cinnabar_height.json) 将 `wells` 噪声映射成高台、陡壁和盆地。在 Y=78 的基面上，样条值每增加 0.1，目标高度增加约 10 格。区间 0.33 至 0.42 是高地边缘，0.51 至 0.57 向内快速下凹。
+- 晶柱由 `configured_feature` 逐层构造，通过 `placed_feature` 控制出现频率。铜绿星的 `tidelight` 在海晶石柱上安置海晶灯和紫水晶簇，朱砂星的 `amber_lance` 用黑石、赭黄蛙明灯与橙色玻璃。改变地表材质时同步检查晶簇群的基底白名单。
 
 ### 轨道间距与再入预热
 
-本包在原有六个天体上新增两颗。铜锈庭公转周期 648,000 秒，比主世界长 43,200 秒。二者按圆轨道计算的最小间距约 1.883 亿米，超过两个引力作用半径之和。朱砂的引力作用半径约 499,944 米，覆盖其转移壳层，并完整落在铜锈庭引力区内。改动重力、自转或半径后应重新校核。Cosmonautics 用含离心项的引力参数计算作用半径。立方体模式要计入最远顶点到星心的距离。
+本包在原有六个天体上新增两颗。铜绿星公转周期 648,000 秒，比主世界长 43,200 秒。二者按圆轨道计算的最小间距约 1.883 亿米，超过两个引力作用半径之和。朱砂星的引力作用半径约 499,944 米，覆盖其转移壳层，并完整落在铜绿星引力区内。改动重力、自转或半径后应重新校核。Cosmonautics 用含离心项的引力参数计算作用半径。立方体模式要计入最远顶点到星心的距离。
 
 服务端的 [ApproachPreloader](src/main/java/dev/afterglow/flight/ApproachPreloader.java) 在上游应用本刻推力之后、推进轨道之前读取位置。每个有人实例每 4 刻检查一次，最多向前推算 60 个游戏刻或 240 个轨道刻。它按旋转后的球体或立方体计算高度，使用跨越边界前一刻的轨道位置，复用上游的世界边界投影与首名乘员的旋转偏移。
 
@@ -168,7 +168,7 @@ python tools/plot-tests/verify_plot.py --jdk "本机的 JDK 21 目录"
 
 区块测试用 Minecraft 的 `SavedTick.loadTickList` 和 NeoForge 的 `LevelChunkAuxiliaryLightManager` 读取调整后的 NBT，覆盖正负偏移、仅 Y 轴变化、零偏移、相邻无光区块、附件原样保留和往返还原。此项测试可独立运行，不会启动游戏或修改存档。
 
-NeoForge 世界生成检查在种子 `656` 的 X、Z 各 −192 到 192、步长 48 格的网格内，每颗天体取 81 个实心地表样本。铜锈庭为 Y=71 至 221，朱砂为 Y=54 至 153。样本范围只代表这片区域。
+NeoForge 世界生成检查在种子 `656` 的 X、Z 各 −192 到 192、步长 48 格的网格内，每颗天体取 81 个实心地表样本。铜绿星为 Y=71 至 221，朱砂星为 Y=54 至 153。样本范围只代表这片区域。
 
 ## 给星球设置近轨地貌
 
@@ -184,7 +184,7 @@ NeoForge 世界生成检查在种子 `656` 的 X、Z 各 −192 到 192、步长
 
 | relief | 近距离呈现 |
 | --- | --- |
-| `ocean` | 铜锈色岩岸、浅海、深水反光与白云 |
+| `ocean` | 铜绿色岩岸、浅海、深水反光与白云 |
 | `volcanic` | 暗红色山脊与金橙色尘霾 |
 | `forest` | 深绿植被与淡紫色云雾 |
 | `atlas`、未填写或未知字符串 | 沿用星球贴图，不叠加程序化地貌 |

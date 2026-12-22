@@ -226,11 +226,11 @@ public final class PlanetAtlas extends Screen {
         right=width-16; left=right-min(227,width*2/5);top=height<265?35:43;bottom=height-27;
         hover=-1;
         double t=elapsed(opened);
-        g.fillGradient(0,0,width,height,0xff131416,0xff09090a);
+        g.fillGradient(0,0,width,height,0xff141414,0xff09090a);
         if(!nodes.isEmpty()){
             Node target=nodes.get(index);
             if(image(g,target,"background",0,0,width,height))g.fill(0,0,width,height,0xd609090a);
-            g.fillGradient(0,0,left,height,0x23000000|(accent(target)&0xffffff),0x00101218);
+            g.fillGradient(0,0,left,height,0x23000000|(accent(target)&0xffffff),0x00141414);
         }
         // Survey grid: faint hairlines with a registration cross on every node.
         for(int x=16;x<left-7;x+=35)g.fill(x,top,x+1,bottom,0x0affffff);
@@ -250,11 +250,11 @@ public final class PlanetAtlas extends Screen {
         g.fill(right+5-plate,top-2,right+6-plate,bottom+4,LINE);
         g.fill(0,0,width,35,0xff141414);
         g.fill(0,bottom+8,width,height,0xed141414);
-        g.fill(16,bottom+8,right,bottom+9,0xff262626);
+        g.fill(16,bottom+8,right,bottom+9,0xff282828);
         // The page tag flickers twice on entry, then holds.
         if(t>=100 || ((int)(t/25)&1)==1){g.fill(16,14,47,30,GOLD);text(g,dossier?"02":"01",24,18,INK,0,TECH);}
         text(g,NavText.tr(dossier?"atlas.header_file":"atlas.header"),56,18,WHITE,0,LABEL);
-        int[] marks={0xfff62a2a,GOLD,0xff06a2a2};
+        int[] marks={0xfffe1aab,0xff3bffb7,0xfffefb3c};
         for(int i=0;i<3;i++)g.fill(right-68+i*4,18,right-66+i*4,26,marks[i]);
         boolean shut=mx>=right-52 && mx<right && my>=top-28 && my<top;
         if(shut)g.fill(right-52,14,right,30,WHITE);else outline(g,right-52,14,right,30,LINE);
@@ -318,11 +318,11 @@ public final class PlanetAtlas extends Screen {
         double tilt=0.96-0.49*lift;
         r=(int)(r*(0.48+lift*0.52));
         text(g,NavText.tr(spread?"atlas.orbit_spread":"atlas.orbit"),18,top+2,SOFT,0,LABEL);
-        g.fill(18,cy,left-10,cy+1,0xff262626);
-        g.fill(cx,top+16,cx+1,bottom-12,0xff262626);
+        g.fill(18,cy,left-10,cy+1,0xff282828);
+        g.fill(cx,top+16,cx+1,bottom-12,0xff282828);
         int sx=cx,sy=cy;
         // Background plane: the selected body's frame id as hollow display type. It drifts in on every pick.
-        AtlasType.ghost(n.body.frame().getName().toUpperCase(Locale.ROOT),14-(int)round(24*(1-expo(elapsed(picked)/600))),bottom-70,0xff2c2f33,44,left-30);
+        AtlasType.ghost(n.body.frame().getName().toUpperCase(Locale.ROOT),14-(int)round(24*(1-expo(elapsed(picked)/600))),bottom-70,0xff282828,44,left-30);
         // Legend: the same pips mark enterable bodies at the stalk feet and in the list.
         String entry=NavText.tr("atlas.legend_entry"),watch=NavText.tr("atlas.legend_observe");
         int wide=font.width(entry),key=left-32-wide-font.width(watch),key2=key+wide+14;
@@ -367,7 +367,7 @@ public final class PlanetAtlas extends Screen {
                 int x=cx+(int)(r*(0.21+0.79*i/max(1.,nodes.size()-1)));
                 for(int b=0;b<nodes.size();b++)if(abs(bodyX[b]-x-7)<10 && abs(bodyY[b]-cy-7)<10)continue outer;
                 if(x+14>tag && x<tag+74 && cy+12>sy-19 && cy+3<sy+7)continue;
-                text(g,String.format(Locale.ROOT,"%02d",i+1),x+2,cy+3,i==index?SOFT:0xff5a5d61,0,TECH);
+                text(g,String.format(Locale.ROOT,"%02d",i+1),x+2,cy+3,i==index?SOFT:0xff626262,0,TECH);
             }
         // Selection locks on: the brackets close in and the name tag wipes out of the target.
         double since=elapsed(picked),pick=out(since/200);
@@ -411,7 +411,7 @@ public final class PlanetAtlas extends Screen {
             if(mx>=left && mx<right && my>=y && my<y+19)hover=i;
             boolean sel=i==index,on=sel && pick>.5;
             int x0=right-(int)ceil((right-left)*in);
-            g.fill(x0,y,right,y+18,i==hover && !sel?LINE:0xff1c1c1e);
+            g.fill(x0,y,right,y+18,i==hover && !sel?LINE:0xff1f1f1f);
             if(sel){
                 int front=max(x0,left+(int)ceil((right-left)*pick));
                 g.fill(max(x0,left),y,front,y+18,WHITE);
@@ -662,7 +662,7 @@ public final class PlanetAtlas extends Screen {
         int j=max(11,min(18,(bottom-24-y)/3));
         text(g,count==0?"暂无可领取挂单":String.format(Locale.ROOT,"最低 %.2f / 件   ·   %s",low,source),left,y+2,count==0?GRAY:GOLD,w);
         text(g,"在售 "+count+"    /    本季成交 "+value(market.getAsJsonObject("sold"),id,"0"),left,y+2+j,WHITE,w);
-        text(g,blocked>0?"本服不兼容   "+blocked+" 单":"计价单位   /   跨服协议积分",left,y+2+2*j,blocked>0?0xffffac69:GRAY,w);
+        text(g,blocked>0?"本服不兼容   "+blocked+" 单":"计价单位   /   跨服协议积分",left,y+2+2*j,blocked>0?0xfffc6c00:GRAY,w);
         int line=y+3*j+8;
         for(var seller:prices.entrySet()){
             if(line+12>bottom-24)break;
@@ -682,7 +682,7 @@ public final class PlanetAtlas extends Screen {
             int x0=16+(right-16)*x/8,y0=top+(bottom-top)*y/5;
             int x1=16+(right-16)*(x+1)/8,y1=top+(bottom-top)*(y+1)/5;
             int ex=x0+(int)ceil((x1-x0)*k),ey=y0+(int)ceil((y1-y0)*k);
-            g.fill(x0,y0,ex,ey,(x+y)%2==0?INK:0xff1a1a1b);
+            g.fill(x0,y0,ex,ey,(x+y)%2==0?INK:0xff1f1f1f);
             if(k>.15 && k<.6)g.fill(ex-1,y0,ex,ey,0x80fcea00);
         }
     }

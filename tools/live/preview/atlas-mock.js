@@ -13,14 +13,14 @@
     LINE = 0xff383838, RAISED = 0xff1f1f1f, MINT = 0xff00d872, ORBIT = 0.86, BODY = 0, TECH = 1, LABEL = 2;
   var FACES = ["", "font-family:\"AG Tech\";", "font-family:\"AG Label\";"];
   var NODES = [
-    { name: "太阳", frame: "sol", dim: null, star: true, radius: 696000000, phase: 0, color: 0xffffcd75, land: false, d: 0 },
-    { name: "朱砂", frame: "cinnabar", dim: "afterglow:cinnabar", radius: 180000, phase: 2.35, color: 0xffff865f, land: true, d: 1 },
-    { name: "主世界", frame: "earth", dim: "minecraft:overworld", radius: 6371000, phase: -0.55, color: 0xff72c8fa, land: true, d: 2 },
-    { name: "月球", frame: "moon", dim: "rocketnautics:moon", radius: 1737000, phase: -0.42, color: 0xffcfd6d9, land: true, d: 3 },
-    { name: "铜锈庭", frame: "verdigris", dim: "afterglow:verdigris", radius: 840000, phase: 0.9, color: 0xff7ce2d2, land: true, d: 4 },
-    { name: "暮林星", frame: "gloam", dim: "twilightforest:twilight_forest", radius: 1200000, phase: 3.6, color: 0xffbc9ffa, land: true, d: 5 },
-    { name: "气态巨星", frame: "gas_giant", dim: null, star: false, radius: 58000000, phase: 4.6, color: 0xffcfd6d9, land: false, d: 6 },
-    { name: "冰封星", frame: "ice_world", dim: null, star: false, radius: 2400000, phase: 5.5, color: 0xffcfd6d9, land: false, d: 7 }
+    { name: "太阳", frame: "sol", dim: null, star: true, radius: 696000000, phase: 0, color: 0xfffcba00, land: false, d: 0 },
+    { name: "朱砂星", frame: "cinnabar", dim: "afterglow:cinnabar", radius: 180000, phase: 2.35, color: 0xfffc6c00, land: true, d: 1 },
+    { name: "主世界", frame: "earth", dim: "minecraft:overworld", radius: 6371000, phase: -0.55, color: 0xff24bafc, land: true, d: 2 },
+    { name: "月球", frame: "moon", dim: "rocketnautics:moon", radius: 1737000, phase: -0.42, color: 0xffb3b3b3, land: true, d: 3 },
+    { name: "铜绿星", frame: "verdigris", dim: "afterglow:verdigris", radius: 840000, phase: 0.9, color: 0xff06a2a2, land: true, d: 4 },
+    { name: "暮林星", frame: "gloam", dim: "twilightforest:twilight_forest", radius: 1200000, phase: 3.6, color: 0xff904ef0, land: true, d: 5 },
+    { name: "气态巨星", frame: "gas_giant", dim: null, star: false, radius: 58000000, phase: 4.6, color: 0xffb3b3b3, land: false, d: 6 },
+    { name: "冰封星", frame: "ice_world", dim: null, star: false, radius: 2400000, phase: 5.5, color: 0xffb3b3b3, land: false, d: 7 }
   ];
   var g, k, W, H, lines, doc, S;
   function hex(c) { return "#" + ("000000" + (c & 0xffffff).toString(16)).slice(-6); }
@@ -122,9 +122,9 @@
     var r = Math.min(Math.trunc((cx - 16) * ORBIT), Math.trunc((bottom - top - 42) * 0.85));
     var tilt = 0.96 - 0.49 * lift; r = Math.trunc(r * (0.48 + lift * 0.52));
     text(o.spread ? "ORBIT   /   展开示意" : "ORBIT   /   轨道示意", 18, top + 2, SOFT, 0, LABEL);
-    fill(18, cy, left - 10, cy + 1, 0xff262626); fill(cx, top + 16, cx + 1, bottom - 12, 0xff262626);
+    fill(18, cy, left - 10, cy + 1, 0xff282828); fill(cx, top + 16, cx + 1, bottom - 12, 0xff282828);
     var sx = cx, sy = cy, bx = [], by = [];
-    add(n.frame.toUpperCase(), 14 - Math.round(24 * (1 - expo(o.pick / 600))), bottom - 70, 0xff2c2f33, left - 30, LABEL, 44, true);
+    add(n.frame.toUpperCase(), 14 - Math.round(24 * (1 - expo(o.pick / 600))), bottom - 70, 0xff282828, left - 30, LABEL, 44, true);
     rings(cx, cy, r, tilt, o.spread ? -1.2 + index * 2.4 : n.phase);
     for (var i = 0; i < nodes.length; i++) {
       var a = nodes[i], radius = a.d === 0 ? 0 : r * (0.21 + 0.79 * i / Math.max(1, nodes.length - 1));
@@ -147,7 +147,7 @@
         x = cx + Math.trunc(r * (0.21 + 0.79 * i / Math.max(1, nodes.length - 1)));
         for (var b = 0; b < nodes.length; b++) if (Math.abs(bx[b] - x - 7) < 10 && Math.abs(by[b] - cy - 7) < 10) continue outer;
         if (x + 14 > tag0 && x < tag0 + 74 && cy + 12 > sy - 19 && cy + 3 < sy + 7) continue;
-        text(("0" + (i + 1)).slice(-2), x + 2, cy + 3, i === index ? SOFT : 0xff5a5d61, 0, TECH);
+        text(("0" + (i + 1)).slice(-2), x + 2, cy + 3, i === index ? SOFT : 0xff626262, 0, TECH);
       }
     var pick = out(o.pick / 200), d = 9 + Math.round(8 * (1 - pick));
     var tag = Math.max(18, Math.min(sx + 12, left - 85)), reach = tag + Math.ceil(72 * pick);
@@ -172,7 +172,7 @@
       a = nodes[i]; y = top + 16 + (i - first) * 20;
       var inn = expo((t - 80 - 40 * (i - first)) / 400); if (inn <= 0) continue;
       var sel = i === index, on = sel && pick > .5, x0 = right - Math.ceil((right - left) * inn), hov = i === o.hover;
-      fill(x0, y, right, y + 18, hov && !sel ? LINE : 0xff1c1c1e);
+      fill(x0, y, right, y + 18, hov && !sel ? LINE : 0xff1f1f1f);
       if (sel) {
         var front = Math.max(x0, left + Math.ceil((right - left) * pick));
         fill(Math.max(x0, left), y, front, y + 18, WHITE);
@@ -252,8 +252,8 @@
   function atlas() {
     var t = o.t; right = width - 16; left = right - Math.min(227, Math.trunc(width * 2 / 5)); top = height < 265 ? 35 : 43; bottom = height - 27;
     var n = nodes[index];
-    fillGradient(0, 0, width, height, 0xff131416, 0xff09090a);
-    if (n) fillGradient(0, 0, left, height, 0x23000000 | (n.color & 0xffffff), 0x00101218);
+    fillGradient(0, 0, width, height, 0xff141414, 0xff09090a);
+    if (n) fillGradient(0, 0, left, height, 0x23000000 | (n.color & 0xffffff), 0x00141414);
     for (var x = 16; x < left - 7; x += 35) fill(x, top, x + 1, bottom, 0x0affffff);
     for (var y = top; y < bottom; y += 35) fill(16, y, left - 7, y + 1, 0x0affffff);
     for (x = 16; x < left - 7; x += 35) for (y = top; y < bottom; y += 35) { fill(x - 2, y, x + 3, y + 1, 0x24ffffff); fill(x, y - 2, x + 1, y + 3, 0x24ffffff); }
@@ -264,10 +264,10 @@
     }
     var plate = Math.ceil((right - left + 11) * expo(t / 400));
     fill(right + 5 - plate, top - 2, right + 5, bottom + 4, 0xeb141414); fill(right + 5 - plate, top - 2, right + 6 - plate, bottom + 4, LINE);
-    fill(0, 0, width, 35, 0xff141414); fill(0, bottom + 8, width, height, 0xed141414); fill(16, bottom + 8, right, bottom + 9, 0xff262626);
+    fill(0, 0, width, 35, 0xff141414); fill(0, bottom + 8, width, height, 0xed141414); fill(16, bottom + 8, right, bottom + 9, 0xff282828);
     if (t >= 100 || (Math.trunc(t / 25) & 1) === 1) { fill(16, 14, 47, 30, GOLD); text(o.dossier ? "02" : "01", 24, 18, INK, 0, TECH); }
     text(o.dossier ? "星球资料  /  ARCHIVE" : "行星导航  /  ATLAS", 56, 18, WHITE, 0, LABEL);
-    var marks = [0xfff62a2a, GOLD, 0xff06a2a2];
+    var marks = [0xfffe1aab,0xff3bffb7,0xfffefb3c];
     for (i = 0; i < 3; i++) fill(right - 68 + i * 4, 18, right - 66 + i * 4, 26, marks[i]);
     outline(right - 52, 14, right, 30, LINE); text(o.dossier ? "< 返回" : "关闭  X", right - 42, 18, SOFT);
     var rule = 16 + Math.trunc((right - 16) * out(t / 400)); fill(16, 35, rule, 36, LINE); fill(16, 35, Math.min(rule, 47), 36, GOLD);
@@ -283,12 +283,12 @@
   /* ── HUD: PlanetNames.draw (aim card, tags) and EntryBeacon's diamond ── */
   function hud() {
     var cardAge = o.card === undefined ? 400 : o.card;
-    var title = "铜锈庭   /   可再入", dist = "距中心  1,204 km", l = Math.trunc(width / 2) + 16, tp = Math.trunc(height / 2) - 32;
+    var title = "铜绿星   /   可再入", dist = "距中心  1,204 km", l = Math.trunc(width / 2) + 16, tp = Math.trunc(height / 2) - 32;
     var size = Math.min(width - l - 4, Math.max(vw(title), vw(dist)) + 14);
     var kq = cardAge / 160, u = 1 - Math.min(1, Math.max(0, kq)), reach = l + 2 + Math.ceil((size - 2) * (1 - u * u * u * u));
     fill(l, tp, reach, tp + 27, 0xd7141414); fill(l, tp, l + 2, tp + 27, 0xfffcea00);
     if (kq >= .6) { text(title, l + 6, tp + 4, 0xfffcea00, size - 10); text(dist, l + 6, tp + 15, 0xffb3b3b3, size - 10); }
-    var tags = o.tags || [["朱砂", 150, 70, 0xffff865f], ["月球", 470, 250, 0xffcfd6d9], ["暮林星", 90, 220, 0xffbc9ffa]];
+    var tags = o.tags || [["朱砂星", 150, 70, 0xfffc6c00], ["月球", 470, 250, 0xffb3b3b3], ["暮林星", 90, 220, 0xff904ef0]];
     for (var i = 0; i < tags.length; i++) {
       var x = tags[i][1], y = tags[i][2], cap = Math.min(112, Math.trunc(width / 3)), pad = Math.trunc((Math.min(vw(tags[i][0]), cap) + 1) / 2) + 5, cy = y < 30 ? y + 20 : y - 20;
       fill(x - pad, cy - 7, x + pad, cy + 6, 0xd7141414); fill(x - pad, cy - 7, x - pad + 2, cy + 6, tags[i][3]);
@@ -297,8 +297,8 @@
     }
     var bxp = o.beacon ? o.beacon[0] : 250, byp = o.beacon ? o.beacon[1] : 230, t = o.sighted === undefined ? 600 : o.sighted, uu = 1 - Math.min(1, t / 220);
     var outer = 5 + Math.round(7 * uu * uu * uu), inner = outer - 1, below = byp < 31, top2 = below ? byp + 5 : byp - 18, lead = Math.ceil(14 * Math.min(1, Math.max(0, (t - 120) / 160)));
-    if (lead > 0) { fill(bxp - 1, below ? top2 : top2 + 14 - lead, bxp + 2, below ? top2 + lead : top2 + 14, 0xc0111316); fill(bxp, below ? top2 : top2 + 14 - lead, bxp + 1, below ? top2 + lead : top2 + 14, 0xfffcea00); }
-    for (i = -outer; i <= outer; i++) { var a = outer - Math.abs(i); fill(bxp - a - 1, byp + i, bxp + a + 2, byp + i + 1, 0xd0111316); }
+    if (lead > 0) { fill(bxp - 1, below ? top2 : top2 + 14 - lead, bxp + 2, below ? top2 + lead : top2 + 14, 0xc0141414); fill(bxp, below ? top2 : top2 + 14 - lead, bxp + 1, below ? top2 + lead : top2 + 14, 0xfffcea00); }
+    for (i = -outer; i <= outer; i++) { var a = outer - Math.abs(i); fill(bxp - a - 1, byp + i, bxp + a + 2, byp + i + 1, 0xd0141414); }
     for (i = -inner; i <= inner; i++) { a = inner - Math.abs(i); fill(bxp - a - 1, byp + i, bxp - a + 1, byp + i + 1, 0xfffcea00); fill(bxp + a, byp + i, bxp + a + 2, byp + i + 1, 0xfffcea00); }
     if (t >= 280) {
       var label = "水平偏差 1,238 格", pd = Math.trunc((Math.min(vw(label), width - 12) + 1) / 2) + 4, cx = Math.max(pd, Math.min(bxp, width - pd)), ty = below ? byp + 18 : byp - 30;

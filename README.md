@@ -1,45 +1,45 @@
 # 余晖星海 · Cosmonautics: Afterglow 0.1.2
 
-驾驶机械动力航空学的飞船，从主世界升空，探访铜锈庭和它的卫星朱砂。在铜锈庭的山脊上寻找金环形的子午观星台，挑战司辰者，开启奖励箱。行星、地形、遗迹、Boss 和掉落都可通过数据包调整。
+驾驶机械动力航空学的飞船，从主世界升空，探访铜绿星和它的卫星朱砂星。在铜绿星的山脊上寻找金环形的子午观星台，挑战司辰者，开启奖励箱。行星、地形、遗迹、Boss 和掉落都可通过数据包调整。
 
 **飞行方式**　Cosmonautics 在地表维度和深空之间转移已装配的 Sable 船体与乘员。Afterglow 提前加载预计落点附近的区块，并补充船体数据迁移。跨维时仍可能短暂停顿，首次试飞请用新存档。
 
 [下载 0.1.2 多人测试包及 Bliss 补丁 0.2.16](https://github.com/yiyuyi11/Cosmonautics-Afterglow/releases/tag/bliss-0.2.16) · [光影与实测](COMPAT.md) · [自定义行星](PLANETS.md)
 
-![铜锈庭近轨，驾驶席第一人称，Bliss 实机](preview/low-cockpit.jpg)
+![铜绿星近轨，驾驶席第一人称，Bliss 实机](preview/low-cockpit.jpg)
 
 ## 深空导航与远景
 
-0.2.16 支持新版 Bliss 固定版本与 Voxy。可选装 [ApricityUI](https://github.com/Tower-of-Sighs/AUI) 1.3.2 打开分栏导航面板。地面用 `/agmark here` 标记基地，进入深空后查看标记和坐标偏差。用 `/agmark survey 18000` 选择附近的新探索目标。详细用法见[深空导航](PLANETS.md)。[界面示例和字段说明](example/aui/README.md)适合交给界面设计者。主世界、铜锈庭、朱砂和暮林星会随距离逐渐显示地表细节。
+0.2.16 支持新版 Bliss 固定版本与 Voxy。可选装 [ApricityUI](https://github.com/Tower-of-Sighs/AUI) 1.3.2 打开分栏导航面板。地面用 `/agmark here` 标记基地，进入深空后查看标记和坐标偏差。用 `/agmark survey 18000` 选择附近的新探索目标。详细用法见[深空导航](PLANETS.md)。[界面示例和字段说明](example/aui/README.md)适合交给界面设计者。主世界、铜绿星、朱砂星和暮林星会随距离逐渐显示地表细节。
 
 ## 多人航行与行星云海
 
-0.1.2 在专用服提前请求预计入轨区块，乘员进入深空时立即接收轨道位置。使用 Bliss 补丁 0.2.15 时，低空的体积云随高度过渡到该星球的高空云海。主世界、铜锈庭、朱砂、暮林星和月球各有一份[内置配置](PLANETS.md#行星云海)，由服务器同步给客户端。无需另装云海数据包。
+0.1.2 在专用服提前请求预计入轨区块，乘员进入深空时立即接收轨道位置。使用 Bliss 补丁 0.2.15 时，低空的体积云随高度过渡到该星球的高空云海。主世界、铜绿星、朱砂星、暮林星和月球各有一份[内置配置](PLANETS.md#行星云海)，由服务器同步给客户端。无需另装云海数据包。
 
 ![专用服实拍，左侧旧版，右侧新版。上排为进入深空，下排为再入暮林星。](preview/low-multiplayer.jpg)
 
-## 铜锈庭再入对照
+## 铜绿星再入对照
 
-在 Minecraft 1.21.1 中开启 Bliss 2.1.2，乘同一设计的 Sable 船回到铜锈庭。下图均在 Y ≈ 18,733、偏航 64°、俯角 21° 拍摄。旧版回到星球维度时会露出平面像素图。新版在该维度继续用本星球的旋转坐标绘制海岸、云影和星环，船体和玻璃按深度遮挡。
+在 Minecraft 1.21.1 中开启 Bliss 2.1.2，乘同一设计的 Sable 船回到铜绿星。下图均在 Y ≈ 18,733、偏航 64°、俯角 21° 拍摄。旧版回到星球维度时会露出平面像素图。新版在该维度继续用本星球的旋转坐标绘制海岸、云影和星环，船体和玻璃按深度遮挡。
 
 | 0.1.0 与光影补丁 0.2.11 | 0.1.1 与光影补丁 0.2.12 |
 | --- | --- |
-| ![旧版铜锈庭高空](preview/low-before.jpg) | ![新版铜锈庭高空](preview/low-after.jpg) |
+| ![旧版铜绿星高空](preview/low-before.jpg) | ![新版铜绿星高空](preview/low-after.jpg) |
 
-[透过舷窗看星环](preview/low-glass.jpg) · [朱砂近轨预览](preview/low-cinnabar.jpg) · [暮林星近轨预览](preview/low-gloam.jpg)
+[透过舷窗看星环](preview/low-glass.jpg) · [朱砂星近轨预览](preview/low-cinnabar.jpg) · [暮林星近轨预览](preview/low-gloam.jpg)
 
-朱砂和暮林星的预览由同一套 GLSL 离屏绘制。轨道景观是艺术化表现，不会改动地形生成，也不能用云下的岸线定位地面方块。
+朱砂星和暮林星的预览由同一套 GLSL 离屏绘制。轨道景观是艺术化表现，不会改动地形生成，也不能用云下的岸线定位地面方块。
 
 ## 安装与首次起飞
 
 1. 使用 **Minecraft Java 1.21.1、Java 21、NeoForge 21.1.268**。分别安装 [Create 6.0.10](https://modrinth.com/mod/create)、[Create Aeronautics 1.3.2 bundled](https://modrinth.com/mod/create-aeronautics)、[Sable 2.0.6](https://modrinth.com/mod/sable/version/2.0.6%2Bmc1.21.1) 和 [Create Cosmonautics 26.12.310](https://github.com/ProgradeTeam/Create-Cosmonautics/releases/tag/26.12.310)。发行包不含这些前置。Cosmonautics 已带 Dimensional Sable，请勿重复安装。
 2. 将发行包中的 `mods/afterglow-1.21.1-0.1.2.jar` 放入游戏实例的 `mods/`。联机时服务端和所有客户端都安装同一套模组。
-3. 新建普通世界，开启结构生成。在「数据包」页打开文件夹，放入 `datapacks/Afterglow-Planets.zip`，返回并启用「余晖星海 · 铜锈庭与朱砂」。**仅在已安装 [暮色森林 4.7.3196](https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest) 时**，可一起启用 `optional/Afterglow-Twilight.zip`，将原暮色森林维度接为暮林星。两个 ZIP 均保持压缩。专用服务器请在首次生成世界前放入 `<世界目录>/datapacks/`。
+3. 新建普通世界，开启结构生成。在「数据包」页打开文件夹，放入 `datapacks/Afterglow-Planets.zip`，返回并启用「余晖星海 · 铜绿星与朱砂星」。**仅在已安装 [暮色森林 4.7.3196](https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest) 时**，可一起启用 `optional/Afterglow-Twilight.zip`，将原暮色森林维度接为暮林星。两个 ZIP 均保持压缩。专用服务器请在首次生成世界前放入 `<世界目录>/datapacks/`。
 4. 建议用种子 `656`，备好供氧、燃料与返航补给。先装配船体、收拢活动机械，再从主世界起飞。只想先看地图，可用 [行星指南](PLANETS.md) 中的创造模式命令。轨道预览命令只移动玩家，请先离开驾驶席。
 
 [行星、地形与飞船 NBT](PLANETS.md) · [观星台、Boss 与奖励箱](STRUCTURE.md) · [模组兼容与光影](COMPAT.md)
 
-**光影升级**　如需在深空继续开着 Bliss，请同时更新主模组、客户端兼容补丁并配置 `-Dafterglow.shaders=reuse`，详见[安装说明](COMPAT.md)。仅安装主模组时，默认在深空、铜锈庭和朱砂切换至分离模式。
+**光影升级**　如需在深空继续开着 Bliss，请同时更新主模组、客户端兼容补丁并配置 `-Dafterglow.shaders=reuse`，详见[安装说明](COMPAT.md)。仅安装主模组时，默认在深空、铜绿星和朱砂星切换至分离模式。
 
 ## 常用调整
 
@@ -50,7 +50,7 @@
 | 目标 | 修改位置 | 示例 |
 | --- | --- | --- |
 | 调整升空高度 | `universe_planets/verdigris.json` | `dimension_data.dimension_transfer_height` 默认 20000，再入目标低 1000 格 |
-| 降低铜锈庭的山脊 | `worldgen/density_function/verdigris_height.json` | 将山脊系数 `1.28` 调到 `0.90` |
+| 降低铜绿星的山脊 | `worldgen/density_function/verdigris_height.json` | 将山脊系数 `1.28` 调到 `0.90` |
 | 增加观星台密度 | `worldgen/structure_set/meridian_observatory.json` | `placement.spacing` 从 21 降到 16，保持大于 `separation` |
 | 调低首领难度 | `afterglow/bosses/zenith_warden.json` | `health` 从 180 降到 120，或把 `pulse.interval` 从 160 提高到 200 刻 |
 | 自定义奖励 | `loot_table/chests/meridian_cache.json` | 编辑奖池 `pools`，或在 Boss 文件中改用另一个 `reward.loot_table` |

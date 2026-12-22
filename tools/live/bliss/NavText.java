@@ -11,16 +11,16 @@ import net.minecraft.resources.ResourceLocation;
  * Strings live under the afterglow_bliss namespace. Arguments are preformatted and use %s. */
 final class NavText {
     private record Planet(String key,int color){}
-    private static final int PLAIN=0xffcfd6d9;
+    private static final int PLAIN=0xffb3b3b3;
     // Keyed by linked dimension, or by orbital frame for bodies without one.
     private static final Map<String,Planet> PLANETS=Map.of(
-        "minecraft:overworld",new Planet("overworld",0xff72c8fa),
-        "afterglow:verdigris",new Planet("verdigris",0xff7ce2d2),
-        "afterglow:cinnabar",new Planet("cinnabar",0xffff865f),
-        "twilightforest:twilight_forest",new Planet("gloam",0xffbc9ffa),
+        "minecraft:overworld",new Planet("overworld",0xff24bafc),
+        "afterglow:verdigris",new Planet("verdigris",0xff06a2a2),
+        "afterglow:cinnabar",new Planet("cinnabar",0xfffc6c00),
+        "twilightforest:twilight_forest",new Planet("gloam",0xff904ef0),
         "rocketnautics:moon",new Planet("moon",PLAIN),
-        "sol",new Planet("sol",0xffffcd75),
-        "mars",new Planet("mars",0xffff865f),
+        "sol",new Planet("sol",0xfffcba00),
+        "mars",new Planet("mars",0xfffc6c00),
         "gas_giant",new Planet("gas_giant",PLAIN),
         "ice_world",new Planet("ice_world",PLAIN));
     private NavText(){}

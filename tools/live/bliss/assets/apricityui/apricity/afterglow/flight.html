@@ -77,12 +77,12 @@
     /* 顶栏直接压在场景上，亮面行星前需要一圈暗晕保证可读 */
     .crumb { font-family:"AG Label"; font-size:6px; letter-spacing:1px; color:#d9d9d9; white-space:pre;
         text-shadow:0 0 2px rgba(0,0,0,0.85); }
-    .c-sync { display:none; color:#8cc8e8; }
+    .c-sync { display:none; color:#8cc8ec; }
     .sync .c-space { display:none; }
     .sync .c-sync { display:inline; }
     .grow { flex-grow:1; }
     .reg { width:2px; height:7px; }
-    .r1 { background-color:#f62a2a; } .r2 { background-color:#fcea00; } .r3 { background-color:#06a2a2; }
+    .r1 { background-color:#fe1aab; } .r2 { background-color:#3bffb7; } .r3 { background-color:#fefb3c; }
 
     /* 主体：底板单独成层，入场时横向擦出，文字不被拉伸。上亮下暗两段渐变给出体积，
        零偏移环境阴影把面板从亮面行星上托起来。 */
@@ -113,7 +113,7 @@
     #mode.approach::before { content:""; position:absolute; left:0; top:0; width:100%; height:100%; background-color:#fafafa;
         animation:cover 360ms cubic-bezier(1,0,0.7,1) both; }
     /* 跨维同步：底边一条数据蓝反复充填三次后停住，不做无限循环 */
-    #mode.sync::before { content:""; position:absolute; left:0; bottom:0; width:100%; height:1px; background-color:#8cc8e8;
+    #mode.sync::before { content:""; position:absolute; left:0; bottom:0; width:100%; height:1px; background-color:#8cc8ec;
         transform-origin:0% 50%; animation:wipe 600ms ease-in-out 3 both; }
     #world { max-width:112px; color:#b3b3b3; text-align:right; word-break:break-all; }
 
@@ -130,7 +130,7 @@
         background-repeat:no-repeat;
         mask-image:linear-gradient(to right, rgba(0,0,0,0.15) 0%, #000000 12%, #000000 88%, rgba(0,0,0,0.15) 100%); }
     .sync .ruler::before { content:""; position:absolute; left:0; top:0; width:36px; height:5px;
-        background-image:linear-gradient(to right, rgba(42,132,180,0), rgba(140,200,232,0.85), rgba(42,132,180,0));
+        background-image:linear-gradient(to right, rgba(42,132,180,0), rgba(140,200,236,0.85), rgba(42,132,180,0));
         animation:survey 800ms linear 3 both; }
 
     .coords { position:relative; padding:5px 0 4px 0; transition:opacity 200ms ease; }
